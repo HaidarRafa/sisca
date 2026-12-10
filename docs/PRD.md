@@ -170,7 +170,7 @@ Security Rules wajib: anggota tidak boleh menulis ke `items`, `categories`, `inv
 
 | Rute | Layar | Role | Fase |
 | --- | --- | --- | --- |
-| `/login`, `/register` | Login dan registrasi (NIM + nama + kode undangan) | Semua | 1 |
+| `/login`, `/register` | Login (NIM + password) dan registrasi (NIM + nama + kode undangan + password) | Semua | 1 |
 | `/home` | Beranda anggota: tombol Pinjam Barang, Pakai SC, Booking aktif | Anggota | 1 |
 | `/dashboard` | Dashboard pengurus: "Perlu tindakan" di atas, lalu statistik | Pengurus | 2 |
 | `/inventory`, `/inventory/:id` | Daftar dan detail barang, cari dan filter | Semua | 1 |
@@ -190,13 +190,15 @@ Bottom navigation: Anggota = Beranda, Inventaris, Booking Saya, Profil. Pengurus
 
 ### F1. Autentikasi
 
-- Registrasi: input NIM, nama, kode undangan. Kode valid dan NIM belum terdaftar → akun `member` dibuat dan langsung masuk.
-- Implementasi lewat `AuthRepository` (antarmuka), sehingga mekanisme di baliknya bisa diganti (lihat O-1).
+- Registrasi: input NIM, nama, kode undangan, dan password (min. 6 karakter). Kode valid dan NIM belum terdaftar → akun `member` dibuat dan langsung masuk.
+- Login: input NIM dan password. Di balik layar, Firebase Auth memakai email sintetis `nim@himpunan.app` (lihat O-1).
+- Implementasi lewat `AuthRepository` (antarmuka), sehingga mekanisme di baliknya bisa diganti.
 
 Kriteria penerimaan:
 
 - [ ] NIM duplikat ditolak dengan pesan jelas.
 - [ ] Kode tidak aktif atau salah ditolak.
+- [ ] Password minimal 6 karakter dan konfirmasi harus cocok.
 - [ ] Akun nonaktif tidak bisa masuk.
 - [ ] Pengguna yang sudah login langsung ke `/home` atau `/dashboard` sesuai role.
 
@@ -299,7 +301,7 @@ Saran pembagian: Anggota 1 = F1, F7, tema dan navigasi; Anggota 2 = F2, model da
 
 | ID | Pertanyaan | Default yang dipakai sementara |
 | --- | --- | --- |
-| O-1 | Mekanisme login di balik NIM + nama + kode undangan. Firebase Auth butuh kredensial; tanpa password, akun mudah dipalsukan jika NIM orang lain diketahui | Email sintetis `nim@himpunan.app` dengan password yang dibuat otomatis dan disimpan aman di perangkat; pemulihan lewat pengurus. Dibungkus `AuthRepository` agar bisa diganti, mis. menambah PIN |
+| O-1 | **SELESAI.** Mekanisme login: email sintetis `nim@himpunan.app` + password yang dipilih pengguna saat registrasi (min. 6 karakter). Tanpa penyimpanan password di perangkat; pemulihan lewat pengurus | **Diputuskan:** password manual oleh pengguna (bukan dibuat otomatis). Dibungkus `AuthRepository` agar mekanisme bisa diganti |
 | O-2 | Notifikasi push saat aplikasi tertutup butuh Cloud Functions (paket Firebase Blaze) | Fase 1: pembaruan real-time lewat listener Firestore + notifikasi lokal saat aplikasi berjalan. Push FCM via Cloud Functions ditambahkan jika tim menyetujui Blaze |
 | O-3 | Jam operasional SC dan durasi maksimum satu Booking SC | Tanpa batas jam; slot per 1 jam; durasi maksimum 8 jam |
 | O-4 | Apakah pengurus pertama dibuat manual di Firebase Console | Ya: set `role = admin` manual untuk akun pengurus pertama |

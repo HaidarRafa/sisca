@@ -17,11 +17,11 @@ Future<void> main() async {
   runApp(const ProviderScope(child: SiscaApp()));
 }
 
-class SiscaApp extends StatelessWidget {
+class SiscaApp extends ConsumerWidget {
   const SiscaApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
       title: 'SiSCA',
       debugShowCheckedModeBanner: false,
@@ -34,7 +34,7 @@ class SiscaApp extends StatelessWidget {
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
       ],
-      routerConfig: AppRouter.router,
+      routerConfig: ref.watch(routerProvider),
     );
   }
 }
