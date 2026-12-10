@@ -1,0 +1,23 @@
+/// Nama rute aplikasi (PRD §9).
+///
+/// Konstanta disiapkan sejak awal; rute yang belum dibangun akan ditambahkan
+/// pada fase fiturnya masing-masing.
+class AppRoutes {
+  const AppRoutes._();
+
+  static const String login = '/login';
+  static const String register = '/register';
+
+  static const String home = '/home';
+  static const String dashboard = '/dashboard';
+
+  static const String inventory = '/inventory';
+  static const String inventoryManage = '/inventory/manage';
+
+  static const String bookingNew = '/booking/new';
+  static const String bookings = '/bookings';
+  static const String approvals = '/approvals';
+
+  static const String history = '/history';
+  static const String profile = '/profile';
+}

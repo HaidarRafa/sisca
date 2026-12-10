@@ -1,0 +1,10 @@
+rules_version = '2';
+
+// Foto SC baru dipakai pada Fase 2 (Firebase Storage). Tolak dulu.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
