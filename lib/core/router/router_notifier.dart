@@ -61,7 +61,10 @@ String? resolveRedirect({
   }
 
   // Rute khusus satu role (PRD §8). Salah role dikoreksi ke home role-nya.
-  const Set<String> memberOnlyRoutes = <String>{AppRoutes.bookings};
+  const Set<String> memberOnlyRoutes = <String>{
+    AppRoutes.bookings,
+    AppRoutes.bookingNew,
+  };
   const Set<String> adminOnlyRoutes = <String>{
     AppRoutes.approvals,
     AppRoutes.history,

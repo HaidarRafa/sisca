@@ -11,6 +11,8 @@ Jika ada konflik, **PRD adalah sumber kebenaran**.
 
 ## 0. Snapshot progres saat ini
 
+> **Checkpoint F1–F3:** F1 + nav shell + F2 merged `develop`; F3 di branch `feat/f3-booking-barang` (3 commit lokal, belum di-push/PR/merge); `flutter analyze` bersih; `flutter test` **82 passed**.
+
 ### Sudah dikerjakan
 
 | Area | Artefak / hasil |
@@ -25,24 +27,43 @@ Jika ada konflik, **PRD adalah sumber kebenaran**.
 | **F1 Test** | `test/core/validators_test.dart`; `test/features/auth/auth_screens_test.dart`; `test/core/router/redirect_logic_test.dart`; existing `test/widget_test.dart`. |
 | **F1 Docs** | `docs/PRD.md` §9, §10 F1, acceptance tambahan password/konfirmasi, O-1 **SELESAI**; `docs/Rencana-Kerja-Tim.md`. |
 | **F1 Git** | `feat/f1-auth`; F1 merged ke `develop`; PR #1; `origin/feat/f1-auth` sama dengan `feat/f1-auth` tip `e18e0d4`; `origin/develop` berisi F1; `develop` sinkron remote. |
+| **F1 Nav shell** | `feat/f1-nav-shell`; `AppShellScaffold`; bottom nav member (Beranda/Inventaris/Booking Saya/Profil) + admin (Dashboard/Persetujuan/Inventaris/Riwayat/Profil); `ProfileScreen`; logout; merged `develop` PR #3 `19ccd50`. |
+| **F2 Data** | `CategoryModel`; `ItemModel` kontrak stok (`totalQty`, `borrowedQty`, `reservedQty`, `brokenQty`, `condition`, `photoUrl`, `location`, `categoryId`, `code`, `name`, `createdAt`, `updatedAt`); `availableNow`; `availableToBook`; `isValidItemQuantity`; `canDeleteItem`; `InventoryRepository`; `FirebaseInventoryRepository`; `InventoryException`. |
+| **F2 Application** | `InventoryController`; `InventoryActionState`; `inventoryRepositoryProvider`; `itemsProvider`; `categoriesProvider`; `itemProvider`. |
+| **F2 UI** | `InventoryScreen` cari nama/kode + filter kategori + filter kondisi; `InventoryManageScreen` form barang, kode unik, qty validasi, kategori tambah/ubah/hapus, edit barang `/inventory/manage`, hapus barang; `ItemDetailScreen`; `ConditionChip`; `ItemCard`; FAB admin; tombol Ubah/Hapus admin. |
+| **F2 Rules** | `items` create/update admin + `totalQty` checks; `delete` BR-14; `categories` read signed-in + write admin. F2 rules dipublish (konfirmasi tim). |
+| **F2 Fix** | `_CategoryNameDialog` pemilik `TextEditingController` (fix `_dependents.isEmpty`); `inventory_controller` `_run()` + map `permission-denied`; `firebase_inventory_repository` `_log()` non-fatal. |
+| **F2 Git** | `feat/f2-inventory`; F2 merged ke `develop` `f6add70`; PR #4. |
+| **F3 Data** | `BookingModel`; `BookingType`; `BookingStatus`; `BookingItem`; `toCreateMap`; `BookingRepository`; `FirebaseBookingRepository`; `BookingException`. |
+| **F3 Logic** | `canTransition`; `rejectReasonError` (BR-8); `BookingRules` (BR-4/BR-13 `dateOnly`, `borrowDateError`, `returnDateError`, `purposeError`, `quantityError`); unit test state machine + model + rules. |
+| **F3 Application** | `BookingController`; `BookingCart`; providers `bookingRepositoryProvider`, `myBookingsProvider`, `bookingProvider`, `bookingControllerProvider`, `bookingCartProvider`, `bookingPreferencesProvider`; `BookingPreferences` (`shared_preferences` key `booking.lastPurpose`). |
+| **F3 Booking** | `BookingType.items`; status `pending`; `borrowDate`; `returnDate`; `purpose`; `userId`; `userName`; `nim`; qty ≤ `availableToBook`; `scStart/scEnd=null`. |
+| **F3 Create** | `createBooking` Firestore Transaction; BR-4 recheck; BR-13 recheck; BR-15 aktif; user `userId/userName/nim` dari `users`; server timestamps; `activityLogs.booking_created`. |
+| **F3 Cancel** | BR-3 pemilik `pending→cancelled`; `activityLogs.booking_cancelled`; `rejectReason/approvedBy/pickedUpAt/returnedAt/verifiedBy/verifierNote` tetap `null`. |
+| **F3 UI** | `BookingFormScreen` `/booking/new`; keranjang + `ItemPickerSheet`; stepper; `BookingRules` preflight; chips Hari ini/Besok; pilih tanggal; tujuan prefill; `BookingDetailScreen` `/bookings/:id`; `BookingCard`; `BookingsScreen` `/bookings`; `BookingStatusChip`; chip Terlambat (BR-12); tombol Batalkan pending. |
+| **F3 Router** | `AppRoutes.bookingNew`; `AppRoutes.bookingDetail`; `bookingDetailPath`; route registration; guard `bookingNew` member-only; `bookings` member-only; `bookingDetail` semua role; Beranda **Pinjam Barang**. |
+| **F3 Rules** | `bookings` read owner/admin; create active member pending `items/sc/both`; update `pending→cancelled`; `activityLogs` read admin; member create limited `booking_created/booking_cancelled`; `delete=false`. Transisi F4/F5 belum di rules. |
+| **F3 Git** | `feat/f3-booking-barang`; commit `7a314ed`; `d5ebb37`; `03a1b84`; belum di-push; belum PR; `develop` masih `f6add70`. |
 
 ### Sudah diverifikasi lokal
 
 | Check | Hasil |
 | --- | --- |
 | `flutter analyze` | No issues found |
-| `flutter test` | **23 passed** |
+| `flutter test` | **82 passed** |
 | `flutter build apk --debug` | Sukses saat Fondasi Fase 1; tidak diklaim E2E F1. |
 
 ### Belum / pending
 
 | Area | Keterangan |
 | --- | --- |
-| **E2E F1** | Belum diuji sampai Firebase provider + seed + Security Rules siap dan dijalankan. F1 checklist `docs/PRD.md` §10 tetap `[ ]`. |
-| **Security Rules F1** | `users` + `inviteCodes` masih perlu A2; Firestore baseline deny-all `allow read, write: if false`. |
-| **Firebase Console** | Aktifkan provider Email/Password; seed `users/{uid}.role=admin`, `users/{uid}.active=true`, `inviteCodes/<kode>.active=true`; NIM admin belum terdaftar. |
-| **Testing** | Unit test Firebase repository; rules test akun anggota/admin; device HP Android; dark mode; sesi restart; F1 acceptance penuh. |
-| **Next** | Bottom nav per role; F2; F3; F4; F5; F8; F6; F7; P3; P4. |
+| **E2E F1** | Daftar kode valid/salah/inaktif; NIM duplikat; nama kosong; password < 6; konfirmasi tak cocok; login benar/salah; `active=false`; `member→/home`; `admin→/dashboard`; `/register`; logout; sesi bertahan restart; dark mode; akun nonaktif. Checklist `docs/PRD.md` §10 tetap `[ ]` sampai diuji di HP + Console. |
+| **Security Rules F1** | `users` + `inviteCodes` siap repo; verifikasi publish + test akun anggota/admin di Console. |
+| **Firebase Console** | Aktifkan provider Email/Password; seed `users/{uid}.role=admin`, `users/{uid}.active=true`, `inviteCodes/<kode>.active=true`; NIM admin belum terdaftar. Admin pertama manual. |
+| **E2E F2** | CRUD barang + kategori, kode unik, cari/filter, detail, admin vs member, hapus dengan `borrowedQty`/`reservedQty` > 0, permission-denied. Retest di HP Android asli setelah fix. |
+| **E2E F3** | Publish `firestore.rules` F3; uji member + pengurus 2 akun; member buat + batal `pending`; `bookings`; `activityLogs`; `reservedQty` belum berubah; reject lain ditolak; inactive member ditolak; F3 acceptance penuh. |
+| **F3 Pending** | Push `feat/f3-booking-barang`; PR → `develop`; rebase `origin/develop`; `flutter analyze` ulang; E2E di HP; catat `shared_preferences` persetujuan tim. |
+| **Next** | **F4** Persetujuan + "Sudah diambil" (`feat/f4-approval`); F5 Pengembalian; F8 Notifikasi; F6 SC; F7 Dashboard + Riwayat. |
 
 ---
 
@@ -51,9 +72,9 @@ Jika ada konflik, **PRD adalah sumber kebenaran**.
 | Milestone | Fase | Isi | Definisi selesai | Status |
 | --- | --- | --- | --- | --- |
 | M0 | 1 | Fondasi: Firebase, struktur, tema, router, widget | analyze bersih, build sukses | ✅ |
-| M1 | 1 | F1 Autentikasi + redirect role | kode + test + merge `develop`; **E2E Firebase + rules + seed menunggu** | 🟡 F1 kode selesai; E2E pending |
-| M2 | 1 | F2 Inventaris + Profil/Undangan + Rules | F2 DoD + E2E F1 lulus | ⏳ |
-| M3 | 1 | F3 Booking barang | buat/batal, stok benar | ⏳ |
+| M1 | 1 | F1 Autentikasi + redirect role | kode + test + merge `develop`; **E2E Firebase + rules + seed pending** | 🟡 kode+test+merge; E2E pending |
+| M2 | 1 | F2 Inventaris + Profil/Undangan + Rules | F2 kode + test + merge; E2E HP retest; F1 E2E lulus | 🟡 F2 kode+test+merge; E2E pending |
+| M3 | 1 | F3 Booking barang | 3 commit kode + test; branch `feat/f3-booking-barang`; rules publish + push/PR + E2E | 🟡 kode + test; pending publish + push/PR + E2E |
 | M4 | 1 | F4 Persetujuan + Sudah diambil | BR-5 + aman konkurensi | ⏳ |
 | M5 | 1 | F5 Pengembalian + verifikasi | BR-6 + stok benar | ⏳ |
 | M6 | 1 | F8 Notifikasi dasar → rilis `v0.1.0-mvp` | alur penuh jalan, stok benar tiap langkah | ⏳ |
@@ -68,10 +89,10 @@ Jika ada konflik, **PRD adalah sumber kebenaran**.
 
 | ID | Fitur | Pemilik | Branch | Bergantung | Merge setelah | Kriteria utama | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| F1 | Autentikasi + redirect role | A1 | `feat/f1-auth` | — | — | Registrasi NIM + nama + kode undangan + password + konfirmasi; password min. 6; login NIM + password; synthetic `nim@himpunan.app`; undangan `active`; `role=member`, `active=true`; NIM duplikat ditolak; akun nonaktif ditolak; create `users` via Transaction; cleanup; `member→/home`, `admin→/dashboard`; `/register`; inactive→/login; wrong-home correction; **`feat/f1-auth` → `develop`** | 🟡 kode + test + merge; E2E pending |
-| F2 | Inventaris (CRUD, cari/filter, stok) | A2 | `feat/f2-inventory` | F1 | F1 | pengurus CRUD, anggota baca, kode unik, BR-14 | ⏳ |
+| F1 | Autentikasi + redirect role | A1 | `feat/f1-auth` | — | — | Registrasi NIM + nama + kode undangan + password + konfirmasi; password min. 6; login NIM + password; synthetic `nim@himpunan.app`; undangan `active`; `role=member`, `active=true`; NIM duplikat ditolak; akun nonaktif ditolak; create `users` via Transaction; cleanup; `member→/home`, `admin→/dashboard`; `/register`; inactive→/login; wrong-home correction; **`feat/f1-auth` → `develop`** + nav shell PR #3 | 🟡 kode + test + merge; E2E pending |
+| F2 | Inventaris (CRUD, cari/filter, stok) | A2 | `feat/f2-inventory` | F1 | F1 | pengurus CRUD barang + kategori; anggota baca; kode unik; `totalQty/borrowedQty/reservedQty/brokenQty`; `availableNow`; `availableToBook`; BR-14; `isValidItemQuantity`; cari/filter; detail; F2 rules; F2 test | 🟡 kode + test + merge `f6add70`; E2E pending |
 | — | Profil, kode undangan, nonaktifkan akun | A2 | `feat/profile-invite` | F1, F2 | F2 | pengurus kelola undangan & akun | ⏳ |
-| F3 | Booking barang | A3 | `feat/f3-booking-barang` | F1 + stok F2 | F2 | qty ≤ availableToBook, batal saat pending, ≤ 4 ketukan | ⏳ |
+| F3 | Booking barang | A3 | `feat/f3-booking-barang` | F1 + stok F2 | F2 | `items`; `pending`; `borrowDate`; `returnDate`; `purpose`; qty ≤ availableToBook; BR-4/BR-13 recheck; BR-3 cancel pending; BR-15; BR-5 tunda F4; Transaction + `activityLogs`; form + keranjang + detail + list; rules F3; shared_preferences; 3 commit `7a314ed` `d5ebb37` `03a1b84`; test 82 | 🟡 kode + test; pending rules publish + push + PR + E2E; `develop` F2 |
 | F4 | Persetujuan + "Sudah diambil" | A3 | `feat/f4-approval` | F3 | F3 | BR-5, aman dua pengurus bersamaan, reject wajib alasan | ⏳ |
 | F5 | Pengembalian + verifikasi | A3 | `feat/f5-pengembalian` | F4 | F4 | BR-6, verifierNote wajib bila ada masalah | ⏳ |
 | F8 | Notifikasi dasar | A1 | `feat/notifikasi-dasar` | F3–F5 | F5 | pengurus tahu booking baru, anggota tahu perubahan status | ⏳ |
@@ -80,7 +101,7 @@ Jika ada konflik, **PRD adalah sumber kebenaran**.
 | P3 | Kerusakan, Terlambat, QR, log, bulk | A2/A3 | per-item | F7 | F7 | stabil | ⏳ |
 | P4 | Grafik, export | A1/A3 | per-item | P3 | P3 | opsional | ⏳ |
 
-> Bottom navigation per role (Anggota 4 tab, Pengurus 5 tab) = tanggung jawab **A1**, dibangun setelah layar F2–F5 tersedia.
+> Bottom navigation per role (Anggota 4 tab, Pengurus 5 tab) = tanggung jawab **A1**; shell **sudah dibangun** (`AppShellScaffold`); konten layar diisi per fitur F2–F5.
 
 ---
 
@@ -183,10 +204,12 @@ Stok dihitung (tidak disimpan): `availableNow = totalQty - borrowedQty - brokenQ
 
 | Fase | Paket |
 | --- | --- |
-| 1 | `firebase_core`, `firebase_auth`, `cloud_firestore`, `firebase_storage`, `flutter_riverpod`, `go_router`, `intl`, `flutter_local_notifications` |
+| 1 | `firebase_core`, `firebase_auth`, `cloud_firestore`, `firebase_storage`, `flutter_riverpod`, `go_router`, `intl`, `flutter_local_notifications`, `shared_preferences` |
 | 2 | `camera`, `flutter_image_compress`, `path_provider`, `permission_handler`, `connectivity_plus`, `workmanager`, `table_calendar`, `cached_network_image`, `shimmer` |
 | 3 | `mobile_scanner` |
 | 4 | `fl_chart`, `pdf`, `printing`, `excel` |
+
+> Catatan checkpoint: `shared_preferences` **sudah ditambahkan di F3** untuk menyimpan preferensi lokal tujuan terakhir (`booking.lastPurpose`). Paket ini **di luar daftar paket Fase 1 di PRD**; catat sebagai penyimpangan, perlu persetujuan tim/PRD sebelum dianggap kontrak. `flutter_local_notifications`, `firebase_storage`, `path_provider`, `workmanager`, dll. tidak dianggap terpasang kecuali kode memakai + `flutter pub get` sukses + verifikasi perlu terpisah.
 
 ---
 
@@ -224,8 +247,10 @@ Belum tercapai sampai ini dijalankan + diverifikasi.
 
 | Item | Detail | PIC | Status |
 | --- | --- | --- | --- |
-| F1 kode & test | analyze clean + `flutter test` 23 passed + F1 merged `develop` | A1 | ✅ |
+| F1 kode & test | analyze clean + `flutter test` **F1: 23 passed; checkpoint F1–F3: 82 passed** + F1 merged `develop` | A1 | ✅ |
 | F1 merge `develop` | PR #1 `feat/f1-auth`; F1 + dokumen di `origin/develop` | tim | ✅ |
+| F2 checkpoint | F2 kode + test + merge `develop` `f6add70`; PR #4 `feat/f2-inventory`; `flutter test` hijau | A2/A3 | ✅ kode+merge; E2E pending |
+| F3 checkpoint | F3 kode + test di `feat/f3-booking-barang` `7a314ed` `d5ebb37` `03a1b84`; `flutter test` **82 passed**; `flutter analyze` bersih; rules F3 repo | A3 | 🟡 kode+test; pending publish + push + PR + E2E |
 | Provider Email/Password aktif | Firebase Console | A2/tim | ⏳ |
 | Seed admin + 1 undangan | `users/{uid}.role = admin`, `users/{uid}.active = true`, `inviteCodes/<kode>.active = true`; admin + kode aktif; NIM admin belum terdaftar | tim | ⏳ |
 | Rules `users`/`inviteCodes` terpasang | PRD §8 + §12; `users` create member self + read self/admin; `inviteCodes` get active check + deny list; `role`, `nim`, `active` tak diubah member; Firestore baseline deny-all harus diganti | A2 | 🔒 menunggu A2 |
@@ -244,3 +269,10 @@ Belum tercapai sampai ini dijalankan + diverifikasi.
 | R2 | Kuota Spark | Query terfilter `userId`, hindari listener seluruh `bookings` | A3 |
 | R3 | Atomic stok & SC overlap | Transaction + unit test + uji HP asli | A3/A2 |
 | R4 | Rahasia repo | `google-services.json` & `firebase_options.dart` gitignored | semua |
+| F3-shared-preferences | `shared_preferences` ditambahkan F3 untuk `booking.lastPurpose`; di luar paket awal PRD; perlu persetujuan tim sebelum dianggap kontrak | `shared_preferences` terpasang; penyimpangan didokumentasikan | A3 |
+| F3-activityLogs | Member hanya `create` terbatas `booking_created`/`booking_cancelled` + `actorId=self`; read admin | sesuai repo + rules F3 | A3 + A2 |
+| F3-scope | F3 hanya `items`; `scStart/scEnd=null`; SC F6; no stock reservation sampai F4; no approve/reject/pickedUp/return | F3 membuat + cancel `pending`; BR-5 di F4; BR-6 di F5 | A3 |
+| F3-dates | `borrowDate`/`returnDate` awal hari; tidak lampau; return ≥ borrow; picker + repository validasi; server `createdAt` | repo `BookingRules` | A3 |
+| F3-query | `watchMyBookings` query `userId`, sort `createdAt` klien; avoid composite index | query terfilter per PRD kuota Spark | A3 |
+| F3-rules-publish | `firestore.rules` F3 ditulis repo; **belum dikonfirmasi publish** Firebase Console | publish + test member/admin F3 | A2 + tim |
+| F3-purpose-prefill | Tujuan form prefill dari `shared_preferences`, bukan cloud history | local `booking.lastPurpose` | A3 |

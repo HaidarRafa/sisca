@@ -20,6 +20,12 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
+    // BR-15: akun nonaktif tidak boleh membuat Booking.
+    function isActive() {
+      return isSignedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.active == true;
+    }
+
     // users/{uid} (PRD §5, BR-2, BR-15)
     match /users/{uid} {
       // Boleh baca profil sendiri (walau nonaktif, agar app bisa menolak login)
@@ -67,9 +73,46 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // activityLogs/{id} (PRD §5, §8) — ditulis pengurus.
+    // bookings/{id} (PRD §5, §7, §8) — F3
+    match /bookings/{id} {
+      allow read: if isSignedIn()
+        && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isActive()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.type in ['items', 'sc', 'both']
+        && request.resource.data.items is list
+        && request.resource.data.items.size() > 0
+        && request.resource.data.purpose is string
+        && request.resource.data.purpose.size() > 0
+        && request.resource.data.borrowDate is timestamp
+        && request.resource.data.returnDate is timestamp
+        && request.resource.data.keys().hasAll([
+             'userId', 'userName', 'nim', 'type', 'items', 'borrowDate',
+             'returnDate', 'purpose', 'status', 'hasIssue', 'createdAt', 'updatedAt']);
+
+      // F3: anggota membatalkan Booking miliknya saat masih pending (BR-3).
+      // Transisi pengurus (setuju/tolak/ambil/kembalikan) ditambahkan F4/F5.
+      allow update: if isSignedIn()
+        && resource.data.status == 'pending'
+        && request.resource.data.status == 'cancelled'
+        && (resource.data.userId == request.auth.uid || isAdmin())
+        && request.resource.data.diff(resource.data)
+             .affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // activityLogs/{id} (PRD §5, §8).
+    // Pengurus mencatat semua aksi; anggota hanya boleh mencatat aksi Booking
+    // miliknya sendiri (BR-3/§6) lewat aksi terbatas.
     match /activityLogs/{id} {
-      allow read, create: if isAdmin();
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        || (isSignedIn()
+            && request.resource.data.actorId == request.auth.uid
+            && request.resource.data.action in ['booking_created', 'booking_cancelled']);
     }
 
     // Baseline keamanan: tolak semua akses lain yang belum punya aturan.

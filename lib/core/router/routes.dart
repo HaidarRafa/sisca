@@ -24,7 +24,11 @@ class AppRoutes {
 
   static const String bookingNew = '/booking/new';
   static const String bookings = '/bookings';
+  static const String bookingDetail = '/bookings/:id';
   static const String approvals = '/approvals';
+
+  /// Path detail Booking untuk id tertentu (rute `bookingDetail`).
+  static String bookingDetailPath(String id) => '/bookings/$id';
 
   static const String history = '/history';
   static const String profile = '/profile';
