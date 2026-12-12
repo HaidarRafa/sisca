@@ -1,9 +1,50 @@
 rules_version = '2';
 
-// Baseline keamanan: tolak semua akses secara default.
-// Aturan per koleksi ditambahkan bertahap pada tiap fase fitur sesuai PRD §8.
+// Security Rules Firestore (PRD §8).
+// Aturan per koleksi ditambahkan bertahap pada tiap fase fitur.
+// Fase 1 (F1): users & inviteCodes. Koleksi lain masih ditolak.
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Peran dibaca dari dokumen users/{uid} (PRD §8), bukan dari klaim klien.
+    function isAdmin() {
+      return isSignedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // users/{uid} (PRD §5, BR-2, BR-15)
+    match /users/{uid} {
+      // Boleh baca profil sendiri (walau nonaktif, agar app bisa menolak login)
+      // atau admin membaca semua.
+      allow read: if isSelf(uid) || isAdmin();
+
+      // Registrasi: hanya membuat dokumen milik sendiri, selalu role member & aktif.
+      allow create: if isSelf(uid)
+        && request.resource.data.role == 'member'
+        && request.resource.data.active == true
+        && request.resource.data.keys().hasAll(
+             ['nim', 'name', 'role', 'active', 'lateCount', 'damageCount', 'createdAt']);
+
+      // Perubahan role/aktivasi hanya lewat pengurus.
+      allow update, delete: if isAdmin();
+    }
+
+    // inviteCodes/{code} (PRD §5, BR-2)
+    match /inviteCodes/{code} {
+      // Registrasi membaca kode setelah akun auth dibuat, jadi cukup isSignedIn().
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Baseline keamanan: tolak semua akses lain yang belum punya aturan.
     match /{document=**} {
       allow read, write: if false;
     }
