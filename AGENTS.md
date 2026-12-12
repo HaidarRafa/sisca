@@ -51,15 +51,15 @@ Dokumen & panduan:
 
 ## 2. Status proyek saat ini
 
-**Fase 1 (fondasi) SELESAI:**
+**Checkpoint F1–F3:**
 
-- Inisialisasi Firebase (`lib/firebase_options.dart`, `google-services.json`), init di `main.dart`.
-- Plugin Google Services + `minSdk` di Gradle.
-- Dependency Fase 1 terpasang.
-- Struktur folder `core/` + `features/*`.
-- Tema, router, utils, widget dasar; layar placeholder `/login`, `/home`, `/dashboard`.
-- `firestore.rules`, `storage.rules`, `firebase.json`.
-- `flutter analyze` bersih dan `flutter build apk --debug` sukses.
+- **Fase 1 fondasi SELESAI:** Firebase (`lib/firebase_options.dart`, `google-services.json`), `main.dart`, Google Services + `minSdk`, struktur `core/` + `features/*`, tema, router, utils, widget, `firestore.rules`, `storage.rules`, `firebase.json`, `flutter analyze` bersih; F1 merged `develop`; nav shell per role + profil + logout.
+- **F1 Autentikasi:** NIM + nama + kode undangan + password + konfirmasi; synthetic `nim@himpunan.app`; `inviteCodes.active`; `role=member`, `active=true`, `lateCount=0`, `damageCount=0`, `createdAt`; Firestore Transaction; NIM duplikat + akun nonaktif; login NIM + password; `member→/home`, `admin→/dashboard`; guard member/admin; inactive→login; wrong-home correction.
+- **F2 Inventaris SELESAI kode+merge:** `develop` `f6add70`, PR #4 `feat/f2-inventory`; `CategoryModel`, `ItemModel`, kode unik, `totalQty`, `borrowedQty`, `reservedQty`, `brokenQty`, `condition`, `photoUrl`, `location`, `categoryId`, `createdAt`, `updatedAt`; `availableNow`, `availableToBook`, `isValidItemQuantity`, `canDeleteItem`, BR-14; `InventoryRepository`, `FirebaseInventoryRepository`, `InventoryController`, `itemsProvider`, `categoriesProvider`, `itemProvider`; inventaris cari/filter/detail; pengurus CRUD barang + kategori; FAB admin; form validasi; Security Rules `items`/`categories`. F2 `firestore.rules` konfirmasi user sudah publish. Bug `_CategoryNameDialog`, `_run()`, `_log()` diperbaiki.
+- **F3 Booking barang kode+test SELESAI di branch:** `feat/f3-booking-barang`; commit `7a314ed`, `d5ebb37`, `03a1b84`; F3 belum di-push/PR/merge. Booking `type='items'`, `status=pending`, `items`, `borrowDate`, `returnDate`, `purpose`, `userId`, `userName`, `nim`, `scStart=null`, `scEnd=null`; BR-3, BR-4, BR-13, BR-15; BR-5 tunda F4; `canTransition`, `rejectReasonError`, `BookingRules`; `BookingRepository`, `FirebaseBookingRepository`, `BookingController`, `BookingCart`, `BookingPreferences`; `shared_preferences` key `booking.lastPurpose`; create + cancel `pending` lewat Transaction + `activityLogs`; `activityLogs` member create terbatas; form + keranjang + item picker + detail + list + status; `BookingCard`; `BookingStatusChip`; `/booking/new`, `/bookings`, `/bookings/:id`; Beranda **Pinjam Barang**; guard `bookingNew` + `bookings` member-only; `bookingDetail` shared. Rules `bookings` + `activityLogs` F3 ditulis repo; **publish + E2E pending**.
+- **Verifikasi lokal checkpoint F1–F3:** `flutter analyze` bersih; `flutter test` **82 passed**; `flutter pub add shared_preferences`; no new warnings.
+- **Penyimpangan:** `shared_preferences` ditambahkan F3, di luar daftar paket Fase 1 PRD; perlu persetujuan tim/PRD sebelum dianggap kontrak. Tidak commit `ios/`, `web/`, secrets. 
+- **Next:** F4 Persetujuan + "Sudah diambil" `feat/f4-approval`; `/approvals` placeholder; BR-5 reservation pada approve; BR-7 release pada cancel `approved`; BR-8 reject reason; `pickedUpAt`; stock Transaction; rules update.
 
 Catatan penting:
 
