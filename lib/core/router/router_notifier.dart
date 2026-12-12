@@ -59,6 +59,20 @@ String? resolveRedirect({
   if (isAuthRoute) {
     return home;
   }
+
+  // Rute khusus satu role (PRD §8). Salah role dikoreksi ke home role-nya.
+  const Set<String> memberOnlyRoutes = <String>{AppRoutes.bookings};
+  const Set<String> adminOnlyRoutes = <String>{
+    AppRoutes.approvals,
+    AppRoutes.history,
+  };
+  if (memberOnlyRoutes.contains(location) && user.isAdmin) {
+    return home;
+  }
+  if (adminOnlyRoutes.contains(location) && !user.isAdmin) {
+    return home;
+  }
+
   if (location == AppRoutes.home && home != AppRoutes.home) {
     return home;
   }
