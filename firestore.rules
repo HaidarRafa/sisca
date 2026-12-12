@@ -44,6 +44,34 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    // items/{id} (PRD §5, §8, BR-14) — F2
+    match /items/{id} {
+      allow read: if isSignedIn();
+
+      allow create, update: if isAdmin()
+        && request.resource.data.name is string
+        && request.resource.data.code is string
+        && request.resource.data.totalQty is int
+        && request.resource.data.totalQty >= 0
+        && request.resource.data.condition in ['good', 'needs_repair', 'broken'];
+
+      // BR-14: tidak boleh dihapus bila masih dipinjam/dipesan.
+      allow delete: if isAdmin()
+        && resource.data.borrowedQty == 0
+        && resource.data.reservedQty == 0;
+    }
+
+    // categories/{id} (PRD §5, §8) — F2
+    match /categories/{id} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // activityLogs/{id} (PRD §5, §8) — ditulis pengurus.
+    match /activityLogs/{id} {
+      allow read, create: if isAdmin();
+    }
+
     // Baseline keamanan: tolak semua akses lain yang belum punya aturan.
     match /{document=**} {
       allow read, write: if false;

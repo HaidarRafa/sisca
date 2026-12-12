@@ -9,6 +9,8 @@ import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/dashboard/presentation/home_screen.dart';
 import '../../features/history/presentation/history_screen.dart';
 import '../../features/inventory/presentation/inventory_screen.dart';
+import '../../features/inventory/presentation/inventory_manage_screen.dart';
+import '../../features/inventory/presentation/item_detail_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import 'router_notifier.dart';
 import 'routes.dart';
@@ -42,6 +44,18 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: AppRoutes.inventory,
         builder: (context, state) => const InventoryScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.inventoryManage,
+        builder: (context, state) => InventoryManageScreen(
+          itemId: state.uri.queryParameters['id'],
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.inventoryDetail,
+        builder: (context, state) => ItemDetailScreen(
+          itemId: state.pathParameters['id'] ?? '',
+        ),
       ),
       GoRoute(
         path: AppRoutes.bookings,
