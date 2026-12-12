@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../features/approval/presentation/approvals_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
+import '../../features/booking/presentation/booking_detail_screen.dart';
+import '../../features/booking/presentation/booking_form_screen.dart';
 import '../../features/booking/presentation/bookings_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/dashboard/presentation/home_screen.dart';
@@ -58,8 +60,18 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         ),
       ),
       GoRoute(
+        path: AppRoutes.bookingNew,
+        builder: (context, state) => const BookingFormScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.bookings,
         builder: (context, state) => const BookingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.bookingDetail,
+        builder: (context, state) => BookingDetailScreen(
+          bookingId: state.pathParameters['id'] ?? '',
+        ),
       ),
       GoRoute(
         path: AppRoutes.approvals,

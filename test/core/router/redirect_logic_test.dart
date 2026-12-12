@@ -107,10 +107,15 @@ void main() {
         _resolve(AppRoutes.bookings, user: _user(role: UserRole.admin)),
         AppRoutes.dashboard,
       );
+      expect(
+        _resolve(AppRoutes.bookingNew, user: _user(role: UserRole.admin)),
+        AppRoutes.dashboard,
+      );
     });
 
     test('akses sesuai role dibiarkan', () {
       expect(_resolve(AppRoutes.bookings, user: _user()), isNull);
+      expect(_resolve(AppRoutes.bookingNew, user: _user()), isNull);
       expect(
         _resolve(AppRoutes.approvals, user: _user(role: UserRole.admin)),
         isNull,
