@@ -13,6 +13,10 @@ class AppRoutes {
 
   static const String inventory = '/inventory';
   static const String inventoryManage = '/inventory/manage';
+  static const String inventoryDetail = '/inventory/:id';
+
+  /// Path detail untuk id tertentu (rute `inventoryDetail`).
+  static String inventoryDetailPath(String id) => '/inventory/$id';
 
   static const String bookingNew = '/booking/new';
   static const String bookings = '/bookings';
