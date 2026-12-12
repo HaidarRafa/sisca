@@ -85,6 +85,34 @@ void main() {
     });
   });
 
+  group('resolveRedirect - guard role', () {
+    test('anggota di rute khusus pengurus diarahkan ke /home', () {
+      expect(_resolve(AppRoutes.approvals, user: _user()), AppRoutes.home);
+      expect(_resolve(AppRoutes.history, user: _user()), AppRoutes.home);
+    });
+
+    test('pengurus di rute khusus anggota diarahkan ke /dashboard', () {
+      expect(
+        _resolve(AppRoutes.bookings, user: _user(role: UserRole.admin)),
+        AppRoutes.dashboard,
+      );
+    });
+
+    test('akses sesuai role dibiarkan', () {
+      expect(_resolve(AppRoutes.bookings, user: _user()), isNull);
+      expect(
+        _resolve(AppRoutes.approvals, user: _user(role: UserRole.admin)),
+        isNull,
+      );
+      expect(
+        _resolve(AppRoutes.history, user: _user(role: UserRole.admin)),
+        isNull,
+      );
+      expect(_resolve(AppRoutes.inventory, user: _user()), isNull);
+      expect(_resolve(AppRoutes.profile, user: _user()), isNull);
+    });
+  });
+
   group('resolveRedirect - akun nonaktif (BR-15)', () {
     test('di rute terproteksi diarahkan ke /login', () {
       expect(
