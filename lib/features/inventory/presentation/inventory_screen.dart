@@ -8,6 +8,7 @@ import '../../../core/navigation/app_shell.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/skeleton.dart';
+import '../../auth/application/auth_providers.dart';
 import '../application/inventory_providers.dart';
 import 'widgets/condition_chip.dart';
 import 'widgets/item_card.dart';
@@ -52,10 +53,19 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     final AsyncValue<List<ItemModel>> itemsAsync = ref.watch(itemsProvider);
     final List<CategoryModel> categories =
         ref.watch(categoriesProvider).value ?? const <CategoryModel>[];
+    final bool isAdmin =
+        ref.watch(authStateProvider).value?.isAdmin ?? false;
 
     return AppShellScaffold(
       currentRoute: AppRoutes.inventory,
       title: 'Inventaris',
+      floatingActionButton: isAdmin
+          ? FloatingActionButton(
+              tooltip: 'Tambah barang',
+              onPressed: () => context.push(AppRoutes.inventoryManage),
+              child: const Icon(Icons.add),
+            )
+          : null,
       child: Column(
         children: <Widget>[
           _buildFilters(categories),

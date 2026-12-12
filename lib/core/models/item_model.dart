@@ -132,3 +132,17 @@ class ItemModel {
 bool canDeleteItem(ItemModel item) {
   return item.borrowedQty == 0 && item.reservedQty == 0;
 }
+
+/// Validasi kuantitas barang (cegah stok fisik negatif).
+///
+/// Total harus menutup barang yang sedang dipinjam dan yang rusak.
+bool isValidItemQuantity({
+  required int total,
+  required int borrowed,
+  required int broken,
+}) {
+  if (total < 0 || borrowed < 0 || broken < 0) {
+    return false;
+  }
+  return total >= borrowed + broken;
+}

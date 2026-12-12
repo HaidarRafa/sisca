@@ -65,6 +65,7 @@ String? resolveRedirect({
   const Set<String> adminOnlyRoutes = <String>{
     AppRoutes.approvals,
     AppRoutes.history,
+    AppRoutes.inventoryManage,
   };
   if (memberOnlyRoutes.contains(location) && user.isAdmin) {
     return home;

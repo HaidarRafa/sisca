@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../../core/constants/firestore_paths.dart';
 import '../../../core/models/category_model.dart';
@@ -168,25 +169,29 @@ class FirebaseInventoryRepository implements InventoryRepository {
     required String targetId,
     required String detail,
   }) async {
-    final User? user = _auth.currentUser;
-    String actorName = 'Pengurus';
-    if (user != null) {
-      final DocumentSnapshot<Map<String, dynamic>> profile = await _firestore
-          .collection(FirestorePaths.users)
-          .doc(user.uid)
-          .get();
-      actorName = (profile.data()?['name'] as String?) ?? actorName;
+    try {
+      final User? user = _auth.currentUser;
+      String actorName = 'Pengurus';
+      if (user != null) {
+        final DocumentSnapshot<Map<String, dynamic>> profile = await _firestore
+            .collection(FirestorePaths.users)
+            .doc(user.uid)
+            .get();
+        actorName = (profile.data()?['name'] as String?) ?? actorName;
+      }
+      await _firestore.collection(FirestorePaths.activityLogs).add(
+        <String, dynamic>{
+          'actorId': user?.uid ?? '',
+          'actorName': actorName,
+          'action': action,
+          'targetType': targetType,
+          'targetId': targetId,
+          'detail': detail,
+          'createdAt': FieldValue.serverTimestamp(),
+        },
+      );
+    } catch (error) {
+      debugPrint('Gagal menulis activityLogs: $error');
     }
-    await _firestore.collection(FirestorePaths.activityLogs).add(
-      <String, dynamic>{
-        'actorId': user?.uid ?? '',
-        'actorName': actorName,
-        'action': action,
-        'targetType': targetType,
-        'targetId': targetId,
-        'detail': detail,
-        'createdAt': FieldValue.serverTimestamp(),
-      },
-    );
   }
 }

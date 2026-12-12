@@ -89,6 +89,17 @@ void main() {
     test('anggota di rute khusus pengurus diarahkan ke /home', () {
       expect(_resolve(AppRoutes.approvals, user: _user()), AppRoutes.home);
       expect(_resolve(AppRoutes.history, user: _user()), AppRoutes.home);
+      expect(
+        _resolve(AppRoutes.inventoryManage, user: _user()),
+        AppRoutes.home,
+      );
+    });
+
+    test('pengurus boleh membuka kelola barang', () {
+      expect(
+        _resolve(AppRoutes.inventoryManage, user: _user(role: UserRole.admin)),
+        isNull,
+      );
     });
 
     test('pengurus di rute khusus anggota diarahkan ke /dashboard', () {

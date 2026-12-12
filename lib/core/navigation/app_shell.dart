@@ -16,11 +16,13 @@ class AppShellScaffold extends ConsumerWidget {
     required this.currentRoute,
     required this.title,
     required this.child,
+    this.floatingActionButton,
   });
 
   final String currentRoute;
   final String title;
   final Widget child;
+  final Widget? floatingActionButton;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -28,7 +30,11 @@ class AppShellScaffold extends ConsumerWidget {
 
     // Saat profil belum tersedia (mis. memuat), tampilkan isi tanpa navigasi.
     if (user == null) {
-      return Scaffold(appBar: AppBar(title: Text(title)), body: child);
+      return Scaffold(
+        appBar: AppBar(title: Text(title)),
+        body: child,
+        floatingActionButton: floatingActionButton,
+      );
     }
 
     final List<_NavItem> items = user.isAdmin ? _adminItems : _memberItems;
@@ -40,6 +46,7 @@ class AppShellScaffold extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       body: child,
+      floatingActionButton: floatingActionButton,
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedIndex,
         onDestinationSelected: (int index) => context.go(items[index].route),

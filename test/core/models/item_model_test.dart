@@ -45,6 +45,34 @@ void main() {
     });
   });
 
+  group('isValidItemQuantity', () {
+    test('total menutup pinjaman dan rusak', () {
+      expect(
+        isValidItemQuantity(total: 10, borrowed: 2, broken: 3),
+        isTrue,
+      );
+      expect(isValidItemQuantity(total: 5, borrowed: 5, broken: 0), isTrue);
+    });
+
+    test('total kurang dari pinjaman + rusak ditolak', () {
+      expect(
+        isValidItemQuantity(total: 4, borrowed: 2, broken: 3),
+        isFalse,
+      );
+    });
+
+    test('angka negatif ditolak', () {
+      expect(
+        isValidItemQuantity(total: -1, borrowed: 0, broken: 0),
+        isFalse,
+      );
+      expect(
+        isValidItemQuantity(total: 5, borrowed: -2, broken: 0),
+        isFalse,
+      );
+    });
+  });
+
   group('ItemModel.fromMap', () {
     test('membaca field dan nilai default', () {
       final ItemModel item = ItemModel.fromMap(
