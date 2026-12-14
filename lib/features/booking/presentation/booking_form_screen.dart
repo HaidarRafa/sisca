@@ -115,8 +115,10 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (BuildContext _) =>
-          const FractionallySizedBox(heightFactor: 0.75, child: ItemPickerSheet()),
+      builder: (BuildContext _) => const FractionallySizedBox(
+        heightFactor: 0.75,
+        child: ItemPickerSheet(),
+      ),
     );
   }
 
@@ -155,6 +157,7 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final UserModel? user = ref.watch(authStateProvider).value;
     final List<BookingItem> cart = ref.watch(bookingCartProvider);
     final AsyncValue<List<ItemModel>> itemsAsync = ref.watch(itemsProvider);
     final BookingActionState action = ref.watch(bookingControllerProvider);
@@ -171,6 +174,32 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
+          const _SectionTitle(title: 'Identitas peminjam'),
+          const SizedBox(height: 8),
+          Card(
+            child: Column(
+              children: <Widget>[
+                ListTile(
+                  leading: Icon(
+                    Icons.person_outline,
+                    color: theme.colorScheme.primary,
+                  ),
+                  title: const Text('Nama'),
+                  subtitle: Text(user?.name ?? '—'),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: Icon(
+                    Icons.badge_outlined,
+                    color: theme.colorScheme.primary,
+                  ),
+                  title: const Text('NIM'),
+                  subtitle: Text(user?.nim ?? '—'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
           _SectionTitle(
             title: 'Barang yang dipinjam',
             trailing: TextButton.icon(
@@ -250,14 +279,16 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
             label: Text(Formatters.date(_returnDate)),
           ),
           const SizedBox(height: 20),
-          const _SectionTitle(title: 'Tujuan pemakaian'),
+          const _SectionTitle(title: 'Tujuan / acara peminjaman'),
           const SizedBox(height: 8),
           TextField(
             controller: _purposeController,
             maxLines: 3,
             textInputAction: TextInputAction.done,
             decoration: const InputDecoration(
-              hintText: 'Contoh: Rapat kerja himpunan',
+              labelText: 'Tujuan / acara',
+              hintText: 'Contoh: Rapat kerja himpunan (HIMATIK)',
+              helperText: 'Jelaskan acara/kegiatan dan keperluan peminjaman.',
               border: OutlineInputBorder(),
             ),
           ),
@@ -303,9 +334,7 @@ class _SectionTitle extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     return Row(
       children: <Widget>[
-        Expanded(
-          child: Text(title, style: theme.textTheme.titleMedium),
-        ),
+        Expanded(child: Text(title, style: theme.textTheme.titleMedium)),
         ?trailing,
       ],
     );
@@ -367,7 +396,10 @@ class _ErrorBanner extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         child: Row(
           children: <Widget>[
-            Icon(Icons.error_outline, color: theme.colorScheme.onErrorContainer),
+            Icon(
+              Icons.error_outline,
+              color: theme.colorScheme.onErrorContainer,
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
