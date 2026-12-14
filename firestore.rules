@@ -54,12 +54,27 @@ service cloud.firestore {
     match /items/{id} {
       allow read: if isSignedIn();
 
-      allow create, update: if isAdmin()
+      allow create: if isAdmin()
         && request.resource.data.name is string
         && request.resource.data.code is string
         && request.resource.data.totalQty is int
         && request.resource.data.totalQty >= 0
         && request.resource.data.condition in ['good', 'needs_repair', 'broken'];
+
+      allow update: if (isAdmin()
+          && request.resource.data.name is string
+          && request.resource.data.code is string
+          && request.resource.data.totalQty is int
+          && request.resource.data.totalQty >= 0
+          && request.resource.data.condition in ['good', 'needs_repair', 'broken'])
+        // F4/BR-7: anggota aktif boleh melepas stok pesanan saat membatalkan
+        // Booking `approved`. Hanya MENURUNKAN reservedQty; field lain tetap.
+        || (isActive()
+            && request.resource.data.diff(resource.data)
+                 .affectedKeys().hasOnly(['reservedQty', 'updatedAt'])
+            && request.resource.data.reservedQty is int
+            && request.resource.data.reservedQty >= 0
+            && request.resource.data.reservedQty < resource.data.reservedQty);
 
       // BR-14: tidak boleh dihapus bila masih dipinjam/dipesan.
       allow delete: if isAdmin()
@@ -92,14 +107,50 @@ service cloud.firestore {
              'userId', 'userName', 'nim', 'type', 'items', 'borrowDate',
              'returnDate', 'purpose', 'status', 'hasIssue', 'createdAt', 'updatedAt']);
 
-      // F3: anggota membatalkan Booking miliknya saat masih pending (BR-3).
-      // Transisi pengurus (setuju/tolak/ambil/kembalikan) ditambahkan F4/F5.
-      allow update: if isSignedIn()
-        && resource.data.status == 'pending'
-        && request.resource.data.status == 'cancelled'
-        && (resource.data.userId == request.auth.uid || isAdmin())
-        && request.resource.data.diff(resource.data)
-             .affectedKeys().hasOnly(['status', 'updatedAt']);
+      // Transisi status (PRD §7). Tiap cabang membatasi field yang berubah.
+      allow update: if isSignedIn() && (
+        // BR-3: batal saat pending oleh pemilik atau pengurus.
+        (resource.data.status == 'pending'
+          && request.resource.data.status == 'cancelled'
+          && (resource.data.userId == request.auth.uid || isAdmin())
+          && request.resource.data.diff(resource.data)
+               .affectedKeys().hasOnly(['status', 'updatedAt']))
+        ||
+        // BR-4/BR-5: pengurus menyetujui Booking pending.
+        (resource.data.status == 'pending'
+          && request.resource.data.status == 'approved'
+          && isAdmin()
+          && request.resource.data.approvedBy == request.auth.uid
+          && request.resource.data.diff(resource.data)
+               .affectedKeys().hasOnly(['status', 'approvedBy', 'updatedAt']))
+        ||
+        // BR-8: pengurus menolak dengan alasan minimal 5 karakter.
+        (resource.data.status == 'pending'
+          && request.resource.data.status == 'rejected'
+          && isAdmin()
+          && request.resource.data.rejectReason is string
+          && request.resource.data.rejectReason.size() >= 5
+          && request.resource.data.diff(resource.data)
+               .affectedKeys().hasOnly(['status', 'rejectReason', 'updatedAt']))
+        ||
+        // BR-5: pengurus menandai "Sudah diambil".
+        (resource.data.status == 'approved'
+          && request.resource.data.status == 'in_use'
+          && isAdmin()
+          && request.resource.data.pickedUpAt is timestamp
+          && request.resource.data.diff(resource.data)
+               .affectedKeys().hasOnly(['status', 'pickedUpAt', 'updatedAt']))
+        ||
+        // BR-7: batal setelah approved oleh pemilik atau pengurus, wajib
+        // beralasan minimal 5 karakter (dicatat ke anggota).
+        (resource.data.status == 'approved'
+          && request.resource.data.status == 'cancelled'
+          && (resource.data.userId == request.auth.uid || isAdmin())
+          && request.resource.data.cancelReason is string
+          && request.resource.data.cancelReason.size() >= 5
+          && request.resource.data.diff(resource.data)
+               .affectedKeys().hasOnly(['status', 'cancelReason', 'updatedAt']))
+      );
 
       allow delete: if false;
     }

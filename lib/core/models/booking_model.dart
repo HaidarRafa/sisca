@@ -101,6 +101,7 @@ class BookingModel {
     required this.purpose,
     required this.status,
     this.rejectReason,
+    this.cancelReason,
     this.approvedBy,
     this.pickedUpAt,
     this.returnedAt,
@@ -124,6 +125,7 @@ class BookingModel {
   final String purpose;
   final BookingStatus status;
   final String? rejectReason;
+  final String? cancelReason;
   final String? approvedBy;
   final DateTime? pickedUpAt;
   final DateTime? returnedAt;
@@ -164,6 +166,7 @@ class BookingModel {
       purpose: (data['purpose'] as String?) ?? '',
       status: BookingStatus.fromValue(data['status'] as String?),
       rejectReason: data['rejectReason'] as String?,
+      cancelReason: data['cancelReason'] as String?,
       approvedBy: data['approvedBy'] as String?,
       pickedUpAt: _toDate(data['pickedUpAt']),
       returnedAt: _toDate(data['returnedAt']),
@@ -200,6 +203,7 @@ class BookingModel {
       'purpose': purpose.trim(),
       'status': BookingStatus.pending.value,
       'rejectReason': null,
+      'cancelReason': null,
       'approvedBy': null,
       'pickedUpAt': null,
       'returnedAt': null,

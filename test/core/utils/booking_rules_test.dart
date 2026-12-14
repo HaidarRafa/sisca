@@ -147,4 +147,27 @@ void main() {
       );
     });
   });
+
+  group('BookingRules - perubahan stok (BR-5, BR-7)', () {
+    test('menyetujui menambah reservedQty', () {
+      expect(BookingRules.reservedOnApprove(2, 3), 5);
+    });
+
+    test('Sudah diambil memindahkan reserved ke borrowed', () {
+      final (
+        int reserved,
+        int borrowed,
+      ) = BookingRules.reservedBorrowedOnPickUp(
+        reservedQty: 5,
+        borrowedQty: 1,
+        qty: 3,
+      );
+      expect(reserved, 2);
+      expect(borrowed, 4);
+    });
+
+    test('batal setelah approved melepas reservedQty', () {
+      expect(BookingRules.reservedOnCancelApproved(5, 3), 2);
+    });
+  });
 }

@@ -60,4 +60,23 @@ class BookingRules {
     }
     return null;
   }
+
+  /// BR-5: menyetujui Booking menambah `reservedQty`.
+  static int reservedOnApprove(int reservedQty, int qty) {
+    return reservedQty + qty;
+  }
+
+  /// BR-5: "Sudah diambil" memindahkan `reservedQty` ke `borrowedQty`.
+  static (int, int) reservedBorrowedOnPickUp({
+    required int reservedQty,
+    required int borrowedQty,
+    required int qty,
+  }) {
+    return (reservedQty - qty, borrowedQty + qty);
+  }
+
+  /// BR-7: batal setelah `approved` melepas `reservedQty`.
+  static int reservedOnCancelApproved(int reservedQty, int qty) {
+    return reservedQty - qty;
+  }
 }

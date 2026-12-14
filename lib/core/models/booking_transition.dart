@@ -60,3 +60,12 @@ String? rejectReasonError(String? value) {
   }
   return null;
 }
+
+/// Alasan pembatalan Booking `approved` wajib minimal 5 karakter (BR-7).
+String? cancelReasonError(String? value) {
+  final String text = value?.trim() ?? '';
+  if (text.length < 5) {
+    return 'Alasan pembatalan minimal 5 karakter.';
+  }
+  return null;
+}

@@ -2,19 +2,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/models/booking_model.dart';
+import '../../../core/models/booking_transition.dart';
 import '../../../core/models/user_model.dart';
 import '../../../core/navigation/app_shell.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/reason_input_dialog.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/status_chip.dart';
+import '../../approval/application/approval_controller.dart';
+import '../../approval/presentation/widgets/reject_dialog.dart';
 import '../../auth/application/auth_providers.dart';
 import '../application/booking_controller.dart';
 import '../application/booking_providers.dart';
 import 'widgets/booking_status_chip.dart';
 
-/// Detail satu Booking; pemilik `pending` bisa membatalkan (BR-3).
+/// Detail satu Booking; aksi mengikuti status dan role (PRD §9, §10 F3/F4).
 class BookingDetailScreen extends ConsumerWidget {
   const BookingDetailScreen({super.key, required this.bookingId});
 
@@ -74,9 +78,20 @@ class _BookingDetail extends ConsumerWidget {
     final ThemeData theme = Theme.of(context);
     final UserModel? user = ref.watch(authStateProvider).value;
     final BookingActionState action = ref.watch(bookingControllerProvider);
+    final ApprovalActionState approval = ref.watch(approvalControllerProvider);
+
+    final bool isAdmin = user?.isAdmin ?? false;
     final bool isOwner = user != null && user.uid == booking.userId;
-    final bool canCancel = isOwner && booking.status == BookingStatus.pending;
+    final bool canManage = isOwner || isAdmin;
+    final bool isPending = booking.status == BookingStatus.pending;
+    final bool isApproved = booking.status == BookingStatus.approved;
     final bool late = booking.isLateAt(DateTime.now());
+
+    final bool canCancel = canManage && (isPending || isApproved);
+    final bool canApprove = isAdmin && isPending;
+    final bool canPickUp = isAdmin && isApproved;
+    final bool busy = action.isLoading || approval.isLoading;
+    final String? errorMessage = approval.errorMessage ?? action.errorMessage;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -131,10 +146,7 @@ class _BookingDetail extends ConsumerWidget {
           child: Column(
             children: <Widget>[
               for (final BookingItem line in booking.items)
-                ListTile(
-                  title: Text(line.name),
-                  trailing: Text('${line.qty}'),
-                ),
+                ListTile(title: Text(line.name), trailing: Text('${line.qty}')),
             ],
           ),
         ),
@@ -164,19 +176,73 @@ class _BookingDetail extends ConsumerWidget {
             ),
           ),
         ],
-        if (action.errorMessage != null) ...<Widget>[
+        if (booking.status == BookingStatus.cancelled &&
+            booking.cancelReason != null) ...<Widget>[
           const SizedBox(height: 16),
-          Text(
-            action.errorMessage!,
-            style: TextStyle(color: theme.colorScheme.error),
+          Card(
+            color: theme.colorScheme.errorContainer,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Alasan dibatalkan',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: theme.colorScheme.onErrorContainer,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    booking.cancelReason!,
+                    style: TextStyle(color: theme.colorScheme.onErrorContainer),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+        if (errorMessage != null) ...<Widget>[
+          const SizedBox(height: 16),
+          Text(errorMessage, style: TextStyle(color: theme.colorScheme.error)),
+        ],
+        if (canApprove) ...<Widget>[
+          const SizedBox(height: 24),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: busy ? null : () => _approve(context, ref),
+                  icon: const Icon(Icons.check),
+                  label: const Text('Setujui'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: busy ? null : () => _reject(context, ref),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: theme.colorScheme.error,
+                  ),
+                  icon: const Icon(Icons.close),
+                  label: const Text('Tolak'),
+                ),
+              ),
+            ],
+          ),
+        ],
+        if (canPickUp) ...<Widget>[
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            onPressed: busy ? null : () => _markPickedUp(context, ref),
+            icon: const Icon(Icons.delivery_dining_outlined),
+            label: const Text('Sudah diambil'),
           ),
         ],
         if (canCancel) ...<Widget>[
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           FilledButton.tonalIcon(
-            onPressed: action.isLoading
-                ? null
-                : () => _cancel(context, ref),
+            onPressed: busy ? null : () => _cancel(context, ref),
             icon: const Icon(Icons.cancel_outlined),
             label: const Text('Batalkan Booking'),
           ),
@@ -186,10 +252,91 @@ class _BookingDetail extends ConsumerWidget {
     );
   }
 
+  Future<void> _approve(BuildContext context, WidgetRef ref) {
+    return _runApproval(
+      context,
+      ref,
+      () => ref.read(approvalControllerProvider.notifier).approve(booking.id),
+      'Booking disetujui.',
+    );
+  }
+
+  Future<void> _markPickedUp(BuildContext context, WidgetRef ref) {
+    return _runApproval(
+      context,
+      ref,
+      () => ref
+          .read(approvalControllerProvider.notifier)
+          .markPickedUp(booking.id),
+      'Barang ditandai sudah diambil.',
+    );
+  }
+
+  Future<void> _reject(BuildContext context, WidgetRef ref) async {
+    final String? reason = await showRejectDialog(context);
+    if (reason == null || !context.mounted) {
+      return;
+    }
+    await _runApproval(
+      context,
+      ref,
+      () => ref
+          .read(approvalControllerProvider.notifier)
+          .reject(booking.id, reason),
+      'Booking ditolak.',
+    );
+  }
+
+  Future<void> _runApproval(
+    BuildContext context,
+    WidgetRef ref,
+    Future<bool> Function() action,
+    String successMessage,
+  ) async {
+    final bool ok = await action();
+    if (!context.mounted) {
+      return;
+    }
+    final String? error = ref.read(approvalControllerProvider).errorMessage;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(ok ? successMessage : (error ?? 'Terjadi kesalahan.')),
+      ),
+    );
+    ref.read(approvalControllerProvider.notifier).clearError();
+  }
+
   Future<void> _cancel(BuildContext context, WidgetRef ref) async {
+    if (booking.status == BookingStatus.approved) {
+      // BR-7: batal setelah disetujui wajib beralasan.
+      final String? reason = await showReasonDialog(
+        context,
+        title: 'Batalkan Booking?',
+        label: 'Alasan pembatalan',
+        helper:
+            'Minimal 5 karakter, akan tampil ke anggota. '
+            'Stok pesanan akan dilepas.',
+        confirmLabel: 'Ya, Batalkan',
+        validator: cancelReasonError,
+      );
+      if (reason == null || !context.mounted) {
+        return;
+      }
+      await _runCancel(context, ref, reason: reason);
+      return;
+    }
+
+    await _runCancel(context, ref);
+  }
+
+  Future<void> _runCancel(
+    BuildContext context,
+    WidgetRef ref, {
+    String? reason,
+  }) async {
     final bool ok = await ref
         .read(bookingControllerProvider.notifier)
-        .cancelBooking(booking.id);
+        .cancelBooking(booking.id, reason: reason);
     if (!context.mounted) {
       return;
     }
