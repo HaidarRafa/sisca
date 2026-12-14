@@ -172,4 +172,17 @@ void main() {
       expect(rejectReasonError('  barang rusak  '), isNull);
     });
   });
+
+  group('cancelReasonError (BR-7)', () {
+    test('kurang dari 5 karakter ditolak', () {
+      expect(cancelReasonError(null), isNotNull);
+      expect(cancelReasonError('  a  '), isNotNull);
+      expect(cancelReasonError('bata'), isNotNull);
+    });
+
+    test('minimal 5 karakter diterima', () {
+      expect(cancelReasonError('acara batal'), isNull);
+      expect(cancelReasonError('  tidak jadi  '), isNull);
+    });
+  });
 }

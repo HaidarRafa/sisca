@@ -53,6 +53,18 @@ void main() {
       expect(booking.totalQty, 3);
     });
 
+    test('membaca cancelReason saat Booking dibatalkan', () {
+      final BookingModel booking = BookingModel.fromMap(
+        id: 'c1',
+        data: <String, dynamic>{
+          'status': 'cancelled',
+          'cancelReason': 'Acara dibatalkan panitia',
+        },
+      );
+      expect(booking.status, BookingStatus.cancelled);
+      expect(booking.cancelReason, 'Acara dibatalkan panitia');
+    });
+
     test('status/type tidak dikenal jatuh ke default', () {
       final BookingModel booking = BookingModel.fromMap(
         id: 'x',
@@ -107,6 +119,8 @@ void main() {
       final Map<String, dynamic> map = _booking().toCreateMap();
       expect(map['status'], 'pending');
       expect(map['type'], 'items');
+      expect(map.containsKey('cancelReason'), isTrue);
+      expect(map['cancelReason'], isNull);
       expect(map['borrowDate'], isA<Timestamp>());
       expect((map['items'] as List).single, <String, dynamic>{
         'itemId': 'i1',

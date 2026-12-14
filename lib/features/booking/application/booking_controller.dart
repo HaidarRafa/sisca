@@ -115,10 +115,12 @@ class BookingController extends Notifier<BookingActionState> {
     }
   }
 
-  Future<bool> cancelBooking(String id) async {
+  Future<bool> cancelBooking(String id, {String? reason}) async {
     state = const BookingActionState(isLoading: true);
     try {
-      await ref.read(bookingRepositoryProvider).cancelBooking(id);
+      await ref
+          .read(bookingRepositoryProvider)
+          .cancelBooking(id, reason: reason);
       state = const BookingActionState();
       return true;
     } on BookingException catch (error) {
