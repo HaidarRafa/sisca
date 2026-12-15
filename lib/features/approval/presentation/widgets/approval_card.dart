@@ -16,6 +16,8 @@ class ApprovalCard extends StatelessWidget {
     this.onApprove,
     this.onReject,
     this.onPickedUp,
+    this.onVerifyReturn,
+    this.onResolveIssue,
     this.isBusy = false,
   });
 
@@ -24,6 +26,8 @@ class ApprovalCard extends StatelessWidget {
   final VoidCallback? onApprove;
   final VoidCallback? onReject;
   final VoidCallback? onPickedUp;
+  final VoidCallback? onVerifyReturn;
+  final VoidCallback? onResolveIssue;
   final bool isBusy;
 
   @override
@@ -31,7 +35,11 @@ class ApprovalCard extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final bool late = booking.isLateAt(DateTime.now());
     final bool hasActions =
-        onApprove != null || onReject != null || onPickedUp != null;
+        onApprove != null ||
+        onReject != null ||
+        onPickedUp != null ||
+        onVerifyReturn != null ||
+        onResolveIssue != null;
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -123,6 +131,22 @@ class ApprovalCard extends StatelessWidget {
                           onPressed: isBusy ? null : onPickedUp,
                           icon: const Icon(Icons.delivery_dining_outlined),
                           label: const Text('Sudah diambil'),
+                        ),
+                      ),
+                    if (onVerifyReturn != null)
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: isBusy ? null : onVerifyReturn,
+                          icon: const Icon(Icons.assignment_turned_in_outlined),
+                          label: const Text('Verifikasi'),
+                        ),
+                      ),
+                    if (onResolveIssue != null)
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: isBusy ? null : onResolveIssue,
+                          icon: const Icon(Icons.verified_outlined),
+                          label: const Text('Tandai Selesai'),
                         ),
                       ),
                   ],

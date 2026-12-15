@@ -82,6 +82,58 @@ class ApprovalController extends Notifier<ApprovalActionState> {
     }
   }
 
+  Future<bool> verifyReturn(
+    String id, {
+    required bool withNotes,
+    String? note,
+    required Map<String, int> damagedByItem,
+  }) async {
+    state = const ApprovalActionState(isLoading: true);
+    try {
+      await ref
+          .read(bookingRepositoryProvider)
+          .verifyReturn(
+            id,
+            withNotes: withNotes,
+            note: note,
+            damagedByItem: damagedByItem,
+          );
+      state = const ApprovalActionState();
+      return true;
+    } on BookingException catch (error) {
+      state = ApprovalActionState(errorMessage: error.message);
+      return false;
+    } on FirebaseException catch (error) {
+      state = ApprovalActionState(errorMessage: _mapFirebase(error));
+      return false;
+    } catch (_) {
+      state = const ApprovalActionState(
+        errorMessage: 'Gagal menyelesaikan pengembalian. Coba lagi.',
+      );
+      return false;
+    }
+  }
+
+  Future<bool> resolveIssue(String id) async {
+    state = const ApprovalActionState(isLoading: true);
+    try {
+      await ref.read(bookingRepositoryProvider).resolveIssue(id);
+      state = const ApprovalActionState();
+      return true;
+    } on BookingException catch (error) {
+      state = ApprovalActionState(errorMessage: error.message);
+      return false;
+    } on FirebaseException catch (error) {
+      state = ApprovalActionState(errorMessage: _mapFirebase(error));
+      return false;
+    } catch (_) {
+      state = const ApprovalActionState(
+        errorMessage: 'Gagal menandai tanggung jawab selesai. Coba lagi.',
+      );
+      return false;
+    }
+  }
+
   void clearError() {
     if (state.errorMessage != null) {
       state = const ApprovalActionState();

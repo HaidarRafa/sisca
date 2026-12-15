@@ -79,4 +79,57 @@ class BookingRules {
   static int reservedOnCancelApproved(int reservedQty, int qty) {
     return reservedQty - qty;
   }
+
+  /// BR-6: saat pengembalian diverifikasi, `borrowedQty -= qty` dan barang yang
+  /// rusak/hilang menambah `brokenQty`.
+  static (int, int) borrowedBrokenOnReturn({
+    required int borrowedQty,
+    required int brokenQty,
+    required int qty,
+    required int damagedQty,
+  }) {
+    if (damagedQty < 0 || damagedQty > qty) {
+      throw ArgumentError('Jumlah rusak/hilang harus antara 0 dan $qty.');
+    }
+    if (borrowedQty < qty) {
+      throw ArgumentError('Stok dipinjam tidak konsisten.');
+    }
+    return (borrowedQty - qty, brokenQty + damagedQty);
+  }
+
+  /// BR-12: terlambat bila tanggal kembali sudah lewat (tanpa memandang status)
+  /// dipakai saat verifikasi pengembalian.
+  static bool isOverdueAt({
+    required DateTime returnDate,
+    required DateTime now,
+  }) {
+    return dateOnly(now).isAfter(dateOnly(returnDate));
+  }
+
+  /// Kondisi barang setelah pengembalian mencatat kerusakan/kehilangan.
+  ///
+  /// Tanpa kerusakan baru, kondisi lama dipertahankan. Bila semua unit rusak,
+  /// kondisi menjadi `broken`; bila sebagian, menjadi `needs_repair`.
+  static ItemCondition conditionAfterDamage({
+    required ItemCondition current,
+    required int totalQty,
+    required int brokenQty,
+    required int damagedQty,
+  }) {
+    if (damagedQty <= 0) {
+      return current;
+    }
+    if (totalQty <= 0 || brokenQty >= totalQty) {
+      return ItemCondition.broken;
+    }
+    return ItemCondition.needsRepair;
+  }
+
+  /// Booking selesai dengan catatan yang tanggung jawabnya belum diverifikasi
+  /// pengurus.
+  static bool hasUnresolvedIssue(BookingModel booking) {
+    return booking.status == BookingStatus.completedWithNotes &&
+        booking.hasIssue &&
+        !booking.issueResolved;
+  }
 }

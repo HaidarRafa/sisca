@@ -98,7 +98,7 @@ Semua `timestamp` memakai Firestore `Timestamp` (UTC); tampilkan dalam WIB.
 | `inviteCodes/{code}` | `active` (bool), `createdBy` (uid), `createdAt` |
 | `categories/{id}` | `name` |
 | `items/{id}` | `name`, `code` (unik), `categoryId`, `photoUrl`, `location`, `totalQty`, `borrowedQty`, `reservedQty`, `brokenQty`, `condition` (`good`\|`needs_repair`\|`broken`), `createdAt`, `updatedAt` |
-| `bookings/{id}` | `userId`, `userName`, `nim`, `type` (`items`\|`sc`\|`both`), `items` (list of `{itemId, name, qty}`), `scStart`, `scEnd` (timestamp, null jika tanpa SC), `borrowDate`, `returnDate`, `purpose`, `status`, `rejectReason`, `approvedBy`, `pickedUpAt`, `returnedAt`, `verifiedBy`, `verifierNote`, `hasIssue` (bool), `createdAt`, `updatedAt` |
+| `bookings/{id}` | `userId`, `userName`, `nim`, `type` (`items`\|`sc`\|`both`), `items` (list of `{itemId, name, qty}`), `scStart`, `scEnd` (timestamp, null jika tanpa SC), `borrowDate`, `returnDate`, `purpose`, `status`, `rejectReason`, `approvedBy`, `pickedUpAt`, `returnedAt`, `verifiedBy`, `verifierNote`, `hasIssue` (bool), `issueResolved` (bool), `issueResolvedAt`, `issueResolvedBy`, `createdAt`, `updatedAt` |
 | `bookingPhotos/{id}` | `bookingId`, `phase` (`before`\|`after`\|`issue`), `angle` (`table_chairs`\|`floor`\|`shelves_cabinets`\|`door_windows`, null untuk `issue`), `url`, `takenAt`, `uploadedAt` |
 | `activityLogs/{id}` | `actorId`, `actorName`, `action`, `targetType`, `targetId`, `detail`, `createdAt` |
 
@@ -143,7 +143,8 @@ Nilai `status` (jangan diubah): `pending`, `approved`, `in_use`, `awaiting_retur
 | `approved` | `cancelled` | Anggota atau Pengurus | BR-7 |
 | `in_use` | `awaiting_return` | Anggota (ajukan kembali) | Untuk SC: foto `after` lengkap |
 | `awaiting_return` | `completed` | Pengurus | BR-6, BR-10, tanpa masalah |
-| `awaiting_return` | `completed_with_notes` | Pengurus | Ada kerusakan/kehilangan/ketidaksesuaian foto; `verifierNote` wajib; `hasIssue = true` |
+| `awaiting_return` | `completed_with_notes` | Pengurus | Ada kerusakan/kehilangan/ketidaksesuaian foto; `verifierNote` wajib; `hasIssue = true`; kondisi barang rusak/hilang di-set otomatis (sebagian `needs_repair`, semua `broken`) |
+| `completed_with_notes` | `completed_with_notes` (tanggung jawab selesai) | Pengurus | `hasIssue=true` dan `issueResolved` masih false → set `issueResolved=true`, `issueResolvedAt`, `issueResolvedBy` |
 
 Transisi lain **dilarang** (ditolak oleh kode dan Security Rules). Untuk Booking hanya-SC, `in_use` dimulai saat anggota menyelesaikan foto `before`; Booking hanya-SC tidak mengubah stok barang.
 

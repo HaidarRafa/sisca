@@ -185,4 +185,22 @@ void main() {
       expect(cancelReasonError('  tidak jadi  '), isNull);
     });
   });
+
+  group('verifierNoteError (F5)', () {
+    test('Selesai tanpa catatan tidak mewajibkan catatan', () {
+      expect(verifierNoteError(null, withNotes: false), isNull);
+      expect(verifierNoteError('', withNotes: false), isNull);
+    });
+
+    test('Selesai dengan Catatan wajib minimal 5 karakter', () {
+      expect(verifierNoteError(null, withNotes: true), isNotNull);
+      expect(verifierNoteError('  a  ', withNotes: true), isNotNull);
+      expect(verifierNoteError('bata', withNotes: true), isNotNull);
+    });
+
+    test('Selesai dengan Catatan menerima catatan valid', () {
+      expect(verifierNoteError('satu rusak', withNotes: true), isNull);
+      expect(verifierNoteError('  ada goresan  ', withNotes: true), isNull);
+    });
+  });
 }

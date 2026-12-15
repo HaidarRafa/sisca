@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models/booking_model.dart';
+import '../../../core/utils/booking_rules.dart';
 import '../../auth/application/auth_providers.dart';
 import '../data/booking_preferences.dart';
 import '../data/booking_repository.dart';
@@ -35,3 +36,14 @@ final bookingProvider = StreamProvider.family<BookingModel?, String>((
 ) {
   return ref.watch(bookingRepositoryProvider).watchBooking(id);
 });
+
+/// Booking milik anggota yang punya catatan kerusakan/kehilangan belum selesai.
+final Provider<List<BookingModel>> myUnresolvedIssueBookingsProvider =
+    Provider<List<BookingModel>>((Ref ref) {
+      return ref
+              .watch(myBookingsProvider)
+              .value
+              ?.where(BookingRules.hasUnresolvedIssue)
+              .toList(growable: false) ??
+          const <BookingModel>[];
+    });

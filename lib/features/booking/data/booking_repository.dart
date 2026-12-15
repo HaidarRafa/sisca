@@ -16,6 +16,14 @@ abstract class BookingRepository {
   /// tempo terdekat lebih dulu (PRD F7 ringkasan).
   Stream<List<BookingModel>> watchInUseBookings();
 
+  /// Pengurus: Booking berstatus `awaiting_return` (menunggu verifikasi
+  /// pengembalian, PRD §10 F5).
+  Stream<List<BookingModel>> watchAwaitingReturnBookings();
+
+  /// Pengurus: Booking `completed_with_notes` yang tanggung jawabnya belum
+  /// ditandai selesai.
+  Stream<List<BookingModel>> watchUnresolvedIssueBookings();
+
   /// Membuat Booking baru berstatus `pending`; mengembalikan id dokumen.
   ///
   /// BR-4/BR-13/BR-15 dicek ulang di dalam Transaction.
@@ -35,4 +43,24 @@ abstract class BookingRepository {
   /// BR-5: "Sudah diambil" untuk Booking `approved`; pindahkan stok dari
   /// `reservedQty` ke `borrowedQty` dan catat `pickedUpAt`.
   Future<void> markPickedUp(String id);
+
+  /// F5: anggota mengajukan pengembalian Booking `in_use` miliknya; status
+  /// menjadi `awaiting_return` dan `returnedAt` dicatat. Stok belum berubah.
+  Future<void> requestReturn(String id);
+
+  /// F5/BR-6: pengurus memverifikasi pengembalian Booking `awaiting_return`.
+  ///
+  /// `damagedByItem` berisi jumlah barang rusak/hilang per `itemId`.
+  /// `borrowedQty -= qty`, barang rusak/hilang menambah `brokenQty`, dan
+  /// `lateCount`/`damageCount` anggota bertambah bila perlu. Catatan wajib
+  /// bila `withNotes` atau ada kerusakan/kehilangan.
+  Future<void> verifyReturn(
+    String id, {
+    required bool withNotes,
+    String? note,
+    required Map<String, int> damagedByItem,
+  });
+
+  /// Pengurus menandai tanggung jawab Booking `completed_with_notes` selesai.
+  Future<void> resolveIssue(String id);
 }

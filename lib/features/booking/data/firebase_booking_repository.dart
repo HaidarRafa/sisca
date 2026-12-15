@@ -82,6 +82,36 @@ class FirebaseBookingRepository implements BookingRepository {
   }
 
   @override
+  Stream<List<BookingModel>> watchAwaitingReturnBookings() {
+    return _bookings
+        .where('status', isEqualTo: BookingStatus.awaitingReturn.value)
+        .snapshots()
+        .map(
+          (QuerySnapshot<Map<String, dynamic>> snapshot) =>
+              _sortedByCreatedAt(snapshot),
+        );
+  }
+
+  @override
+  Stream<List<BookingModel>> watchUnresolvedIssueBookings() {
+    return _bookings.where('hasIssue', isEqualTo: true).snapshots().map((
+      QuerySnapshot<Map<String, dynamic>> snapshot,
+    ) {
+      final List<BookingModel> list = snapshot.docs
+          .map(BookingModel.fromFirestore)
+          .where(
+            (BookingModel booking) => BookingRules.hasUnresolvedIssue(booking),
+          )
+          .toList();
+      list.sort(
+        (BookingModel a, BookingModel b) =>
+            (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)),
+      );
+      return list;
+    });
+  }
+
+  @override
   Stream<BookingModel?> watchBooking(String id) {
     return _bookings
         .doc(id)
@@ -445,6 +475,248 @@ class FirebaseBookingRepository implements BookingRepository {
         'targetType': 'booking',
         'targetId': id,
         'detail': booking.purpose,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
+  @override
+  Future<void> requestReturn(String id) async {
+    final User? user = _auth.currentUser;
+    if (user == null) {
+      throw const BookingException('Sesi berakhir. Silakan masuk kembali.');
+    }
+
+    final DocumentReference<Map<String, dynamic>> ref = _bookings.doc(id);
+    await _firestore.runTransaction((Transaction transaction) async {
+      final DocumentSnapshot<Map<String, dynamic>> userSnap = await transaction
+          .get(_users.doc(user.uid));
+      final Map<String, dynamic> userData =
+          userSnap.data() ?? <String, dynamic>{};
+      if (!(userData['active'] as bool? ?? true)) {
+        throw const BookingException(
+          'Akun tidak aktif sehingga tidak bisa mengajukan pengembalian.',
+        );
+      }
+
+      final DocumentSnapshot<Map<String, dynamic>> snap = await transaction.get(
+        ref,
+      );
+      if (!snap.exists) {
+        throw const BookingException('Booking tidak ditemukan.');
+      }
+      final BookingModel booking = BookingModel.fromFirestore(snap);
+      if (booking.userId != user.uid) {
+        throw const BookingException(
+          'Kamu hanya bisa mengajukan pengembalian Booking milikmu.',
+        );
+      }
+      if (booking.status != BookingStatus.inUse) {
+        throw const BookingException(
+          'Hanya Booking yang sedang dipakai yang bisa dikembalikan.',
+        );
+      }
+
+      transaction.update(ref, <String, dynamic>{
+        'status': BookingStatus.awaitingReturn.value,
+        'returnedAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      transaction.set(_logs.doc(), <String, dynamic>{
+        'actorId': user.uid,
+        'actorName': (userData['name'] as String?) ?? booking.userName,
+        'action': 'booking_return_requested',
+        'targetType': 'booking',
+        'targetId': id,
+        'detail': booking.purpose,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
+  @override
+  Future<void> verifyReturn(
+    String id, {
+    required bool withNotes,
+    String? note,
+    required Map<String, int> damagedByItem,
+  }) async {
+    final User? user = _auth.currentUser;
+    if (user == null) {
+      throw const BookingException('Sesi berakhir. Silakan masuk kembali.');
+    }
+
+    final DocumentReference<Map<String, dynamic>> ref = _bookings.doc(id);
+    await _firestore.runTransaction((Transaction transaction) async {
+      final Map<String, dynamic> admin = await _requireAdmin(transaction, user);
+
+      // Semua pembacaan dilakukan sebelum penulisan (aturan Transaction).
+      final DocumentSnapshot<Map<String, dynamic>> snap = await transaction.get(
+        ref,
+      );
+      if (!snap.exists) {
+        throw const BookingException('Booking tidak ditemukan.');
+      }
+      final BookingModel booking = BookingModel.fromFirestore(snap);
+      if (booking.status != BookingStatus.awaitingReturn) {
+        throw const BookingException(
+          'Hanya Booking yang menunggu verifikasi yang bisa diselesaikan.',
+        );
+      }
+      if (booking.type != BookingType.items) {
+        throw const BookingException(
+          'Verifikasi Booking SC belum tersedia pada fase ini.',
+        );
+      }
+
+      final Map<String, ItemModel> itemsById = await _readItems(
+        transaction,
+        booking,
+      );
+      final Map<String, int> qtyById = _qtyByItem(booking);
+
+      int totalDamaged = 0;
+      for (final MapEntry<String, int> entry in damagedByItem.entries) {
+        final int? qty = qtyById[entry.key];
+        if (qty == null) {
+          throw const BookingException(
+            'Barang rusak/hilang tidak termasuk dalam Booking ini.',
+          );
+        }
+        if (entry.value < 0 || entry.value > qty) {
+          final String name = itemsById[entry.key]!.name;
+          throw BookingException(
+            'Jumlah rusak/hilang "$name" harus antara 0 dan $qty.',
+          );
+        }
+        totalDamaged += entry.value;
+      }
+
+      // F5: rusak/hilang memaksa "Selesai dengan Catatan".
+      final bool hasIssue = withNotes || totalDamaged > 0;
+      final String? noteError = verifierNoteError(note, withNotes: hasIssue);
+      if (noteError != null) {
+        throw BookingException(noteError);
+      }
+      final String? trimmedNote = hasIssue ? note!.trim() : null;
+
+      final DateTime now = DateTime.now();
+      final bool late = BookingRules.isOverdueAt(
+        returnDate: booking.returnDate,
+        now: now,
+      );
+
+      final DocumentReference<Map<String, dynamic>> memberRef = _users.doc(
+        booking.userId,
+      );
+      final DocumentSnapshot<Map<String, dynamic>> memberSnap =
+          await transaction.get(memberRef);
+
+      // BR-6: kembalikan stok dan catat kerusakan/kehilangan.
+      for (final MapEntry<String, int> entry in qtyById.entries) {
+        final ItemModel item = itemsById[entry.key]!;
+        if (item.borrowedQty < entry.value) {
+          throw BookingException(
+            'Stok dipinjam "${item.name}" tidak konsisten. Hubungi pengurus.',
+          );
+        }
+        final (
+          int borrowedQty,
+          int brokenQty,
+        ) = BookingRules.borrowedBrokenOnReturn(
+          borrowedQty: item.borrowedQty,
+          brokenQty: item.brokenQty,
+          qty: entry.value,
+          damagedQty: damagedByItem[entry.key] ?? 0,
+        );
+        final int damagedQty = damagedByItem[entry.key] ?? 0;
+        final Map<String, dynamic> update = <String, dynamic>{
+          'borrowedQty': borrowedQty,
+          'brokenQty': brokenQty,
+          'updatedAt': FieldValue.serverTimestamp(),
+        };
+        if (damagedQty > 0) {
+          update['condition'] = BookingRules.conditionAfterDamage(
+            current: item.condition,
+            totalQty: item.totalQty,
+            brokenQty: brokenQty,
+            damagedQty: damagedQty,
+          ).value;
+        }
+        transaction.update(_items.doc(entry.key), update);
+      }
+
+      // BR-12/BR-6: counter anggota bertambah bila terlambat / ada kerusakan.
+      if (memberSnap.exists && (late || totalDamaged > 0)) {
+        final Map<String, dynamic> member =
+            memberSnap.data() ?? <String, dynamic>{};
+        transaction.update(memberRef, <String, dynamic>{
+          'lateCount': (member['lateCount'] as int? ?? 0) + (late ? 1 : 0),
+          'damageCount':
+              (member['damageCount'] as int? ?? 0) + (totalDamaged > 0 ? 1 : 0),
+        });
+      }
+
+      final BookingStatus status = hasIssue
+          ? BookingStatus.completedWithNotes
+          : BookingStatus.completed;
+      transaction.update(ref, <String, dynamic>{
+        'status': status.value,
+        'verifiedBy': user.uid,
+        'verifierNote': trimmedNote,
+        'hasIssue': hasIssue,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      transaction.set(_logs.doc(), <String, dynamic>{
+        'actorId': user.uid,
+        'actorName': admin['name'],
+        'action': hasIssue
+            ? 'booking_returned_with_notes'
+            : 'booking_completed',
+        'targetType': 'booking',
+        'targetId': id,
+        'detail': trimmedNote ?? booking.purpose,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
+  @override
+  Future<void> resolveIssue(String id) async {
+    final User? user = _auth.currentUser;
+    if (user == null) {
+      throw const BookingException('Sesi berakhir. Silakan masuk kembali.');
+    }
+
+    final DocumentReference<Map<String, dynamic>> ref = _bookings.doc(id);
+    await _firestore.runTransaction((Transaction transaction) async {
+      final Map<String, dynamic> admin = await _requireAdmin(transaction, user);
+      final DocumentSnapshot<Map<String, dynamic>> snap = await transaction.get(
+        ref,
+      );
+      if (!snap.exists) {
+        throw const BookingException('Booking tidak ditemukan.');
+      }
+      final BookingModel booking = BookingModel.fromFirestore(snap);
+      if (!BookingRules.hasUnresolvedIssue(booking)) {
+        throw const BookingException(
+          'Tanggung jawab kerusakan ini sudah selesai atau tidak perlu tindakan.',
+        );
+      }
+
+      transaction.update(ref, <String, dynamic>{
+        'issueResolved': true,
+        'issueResolvedAt': FieldValue.serverTimestamp(),
+        'issueResolvedBy': user.uid,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      transaction.set(_logs.doc(), <String, dynamic>{
+        'actorId': user.uid,
+        'actorName': admin['name'],
+        'action': 'booking_issue_resolved',
+        'targetType': 'booking',
+        'targetId': id,
+        'detail': booking.verifierNote ?? booking.purpose,
         'createdAt': FieldValue.serverTimestamp(),
       });
     });

@@ -14,3 +14,17 @@ final StreamProvider<List<BookingModel>> approvedBookingsProvider =
     StreamProvider<List<BookingModel>>((Ref ref) {
       return ref.watch(bookingRepositoryProvider).watchApprovedBookings();
     });
+
+/// Booking `awaiting_return` yang menunggu verifikasi pengembalian (F5).
+final StreamProvider<List<BookingModel>> awaitingReturnBookingsProvider =
+    StreamProvider<List<BookingModel>>((Ref ref) {
+      return ref.watch(bookingRepositoryProvider).watchAwaitingReturnBookings();
+    });
+
+/// Booking dengan kerusakan/kehilangan yang tanggung jawabnya belum selesai.
+final StreamProvider<List<BookingModel>> unresolvedIssueBookingsProvider =
+    StreamProvider<List<BookingModel>>((Ref ref) {
+      return ref
+          .watch(bookingRepositoryProvider)
+          .watchUnresolvedIssueBookings();
+    });

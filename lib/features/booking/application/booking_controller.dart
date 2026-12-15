@@ -137,6 +137,26 @@ class BookingController extends Notifier<BookingActionState> {
     }
   }
 
+  Future<bool> requestReturn(String id) async {
+    state = const BookingActionState(isLoading: true);
+    try {
+      await ref.read(bookingRepositoryProvider).requestReturn(id);
+      state = const BookingActionState();
+      return true;
+    } on BookingException catch (error) {
+      state = BookingActionState(errorMessage: error.message);
+      return false;
+    } on FirebaseException catch (error) {
+      state = BookingActionState(errorMessage: _mapFirebase(error));
+      return false;
+    } catch (_) {
+      state = const BookingActionState(
+        errorMessage: 'Gagal mengajukan pengembalian. Coba lagi.',
+      );
+      return false;
+    }
+  }
+
   void clearError() {
     if (state.errorMessage != null) {
       state = const BookingActionState();

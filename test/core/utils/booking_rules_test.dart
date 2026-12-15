@@ -170,4 +170,147 @@ void main() {
       expect(BookingRules.reservedOnCancelApproved(5, 3), 2);
     });
   });
+
+  group('BookingRules - pengembalian (BR-6, BR-12)', () {
+    test('mengembalikan borrowedQty dan menambah brokenQty', () {
+      final (int borrowed, int broken) = BookingRules.borrowedBrokenOnReturn(
+        borrowedQty: 4,
+        brokenQty: 1,
+        qty: 3,
+        damagedQty: 1,
+      );
+      expect(borrowed, 1);
+      expect(broken, 2);
+    });
+
+    test('tanpa kerusakan hanya mengurangi borrowedQty', () {
+      final (int borrowed, int broken) = BookingRules.borrowedBrokenOnReturn(
+        borrowedQty: 4,
+        brokenQty: 0,
+        qty: 2,
+        damagedQty: 0,
+      );
+      expect(borrowed, 2);
+      expect(broken, 0);
+    });
+
+    test('jumlah rusak di luar 0..qty ditolak', () {
+      expect(
+        () => BookingRules.borrowedBrokenOnReturn(
+          borrowedQty: 4,
+          brokenQty: 0,
+          qty: 2,
+          damagedQty: 3,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('terlambat hanya bila tanggal kembali sudah lewat (BR-12)', () {
+      expect(
+        BookingRules.isOverdueAt(
+          returnDate: DateTime(2026, 12, 12),
+          now: DateTime(2026, 12, 13, 9),
+        ),
+        isTrue,
+      );
+      expect(
+        BookingRules.isOverdueAt(
+          returnDate: DateTime(2026, 12, 12),
+          now: DateTime(2026, 12, 12, 23),
+        ),
+        isFalse,
+      );
+    });
+  });
+
+  group('BookingRules.conditionAfterDamage', () {
+    test('tanpa kerusakan mempertahankan kondisi', () {
+      expect(
+        BookingRules.conditionAfterDamage(
+          current: ItemCondition.good,
+          totalQty: 5,
+          brokenQty: 0,
+          damagedQty: 0,
+        ),
+        ItemCondition.good,
+      );
+    });
+
+    test('kerusakan sebagian menjadi perlu perbaikan', () {
+      expect(
+        BookingRules.conditionAfterDamage(
+          current: ItemCondition.good,
+          totalQty: 5,
+          brokenQty: 2,
+          damagedQty: 1,
+        ),
+        ItemCondition.needsRepair,
+      );
+    });
+
+    test('semua unit rusak menjadi rusak', () {
+      expect(
+        BookingRules.conditionAfterDamage(
+          current: ItemCondition.good,
+          totalQty: 2,
+          brokenQty: 2,
+          damagedQty: 1,
+        ),
+        ItemCondition.broken,
+      );
+    });
+  });
+
+  group('BookingRules.hasUnresolvedIssue', () {
+    test('hanya completed_with_notes yang belum diselesaikan', () {
+      BookingModel booking({
+        required BookingStatus status,
+        bool resolved = false,
+        bool hasIssue = true,
+      }) {
+        return BookingModel(
+          id: 'b1',
+          userId: 'u1',
+          userName: 'A',
+          nim: '1',
+          type: BookingType.items,
+          items: const <BookingItem>[
+            BookingItem(itemId: 'i1', name: 'Kabel', qty: 1),
+          ],
+          borrowDate: DateTime(2026, 1, 1),
+          returnDate: DateTime(2026, 1, 2),
+          purpose: 'Tes',
+          status: status,
+          hasIssue: hasIssue,
+          issueResolved: resolved,
+        );
+      }
+
+      expect(
+        BookingRules.hasUnresolvedIssue(
+          booking(status: BookingStatus.completedWithNotes),
+        ),
+        isTrue,
+      );
+      expect(
+        BookingRules.hasUnresolvedIssue(
+          booking(status: BookingStatus.completedWithNotes, resolved: true),
+        ),
+        isFalse,
+      );
+      expect(
+        BookingRules.hasUnresolvedIssue(
+          booking(status: BookingStatus.completed),
+        ),
+        isFalse,
+      );
+      expect(
+        BookingRules.hasUnresolvedIssue(
+          booking(status: BookingStatus.completedWithNotes, hasIssue: false),
+        ),
+        isFalse,
+      );
+    });
+  });
 }
