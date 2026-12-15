@@ -18,7 +18,7 @@ import '../../features/profile/presentation/profile_screen.dart';
 import 'router_notifier.dart';
 import 'routes.dart';
 
-/// Router utama dengan redirect berdasarkan status login & role (PRD §9).
+/// Router utama dengan redirect berdasarkan status login & role (PRD Â§9).
 final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
   final RouterNotifier notifier = RouterNotifier(ref);
   ref.onDispose(notifier.dispose);
@@ -78,7 +78,8 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       ),
       GoRoute(
         path: AppRoutes.approvals,
-        builder: (context, state) => const ApprovalsScreen(),
+        builder: (context, state) =>
+            ApprovalsScreen(initialTab: state.uri.queryParameters['tab']),
       ),
       GoRoute(
         path: AppRoutes.history,

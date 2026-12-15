@@ -1,6 +1,6 @@
-# PRD: Aplikasi Manajemen Inventaris Himpunan
+﻿# PRD: Aplikasi Manajemen Inventaris Himpunan
 
-Dec 9, 2026 · @dar
+Dec 9, 2026 Â· @dar
 
 Dokumen ini adalah sumber kebenaran tunggal untuk pengembangan, ditulis agar bisa dipatuhi oleh developer maupun AI Agent. Aplikasi Android (Flutter + Firebase) untuk mengelola barang dan Sekretariat (SC) himpunan lewat satu konsep **Booking**.
 
@@ -53,7 +53,7 @@ Dokumen ini adalah sumber kebenaran tunggal untuk pengembangan, ditulis agar bis
 | Komponen | Pilihan |
 | --- | --- |
 | Framework | Flutter (Dart), hanya target Android |
-| Arsitektur | MVVM sederhana: `data` (repository) → `application` (Riverpod notifier = ViewModel) → `presentation` (widget) |
+| Arsitektur | MVVM sederhana: `data` (repository) â†’ `application` (Riverpod notifier = ViewModel) â†’ `presentation` (widget) |
 | State management | `flutter_riverpod` |
 | Navigasi | `go_router`, dengan redirect berdasarkan status login dan role |
 | Backend | Firebase: Auth, Cloud Firestore, Storage, (FCM, lihat O-2) |
@@ -88,7 +88,7 @@ Aturan kode: tidak ada logika bisnis di widget; widget hanya membaca state dan m
 | 3 | `mobile_scanner` |
 | 4 | `fl_chart`, `pdf`, `printing`, `excel` |
 
-## 5. Model Data (Firestore) — kontrak
+## 5. Model Data (Firestore) â€” kontrak
 
 Semua `timestamp` memakai Firestore `Timestamp` (UTC); tampilkan dalam WIB.
 
@@ -116,16 +116,16 @@ Foto: file di Storage, hanya URL di Firestore.
 | BR-1 | Satu NIM hanya boleh punya satu akun. |
 | BR-2 | Hanya kode undangan dengan `active = true` yang bisa dipakai mendaftar; akun baru selalu `role = member`. Role `admin` hanya diubah pengurus lain atau lewat Firebase Console. |
 | BR-3 | Anggota hanya bisa melihat dan membatalkan Booking miliknya; pembatalan hanya saat `pending`. |
-| BR-4 | Jumlah barang di Booking harus ≤ `availableToBook` saat dikirim dan saat disetujui (cek ulang di Transaction). |
+| BR-4 | Jumlah barang di Booking harus â‰¤ `availableToBook` saat dikirim dan saat disetujui (cek ulang di Transaction). |
 | BR-5 | Saat **disetujui**: `reservedQty += qty`. Saat **Sudah diambil**: `reservedQty -= qty` dan `borrowedQty += qty`. Stok tersedia tidak berkurang hanya karena disetujui. |
 | BR-6 | Saat **Dikembalikan** (verifikasi): `borrowedQty -= qty`; barang yang dicatat rusak/hilang menambah `brokenQty` (jumlah ditentukan pengurus) dan `damageCount` anggota bertambah. |
 | BR-7 | Booking dibatalkan setelah `approved`: `reservedQty -= qty`. |
 | BR-8 | Penolakan **wajib** menyertakan `rejectReason` (min. 5 karakter) yang tampil ke anggota. |
-| BR-9 | SC tidak boleh bentrok: Booking SC tidak dapat disetujui jika rentang `scStart`–`scEnd` beririsan dengan Booking SC lain berstatus `approved` atau `in_use`. Booking `pending` tidak memblokir, tetapi pengurus melihat peringatan bentrok. |
+| BR-9 | SC tidak boleh bentrok: Booking SC tidak dapat disetujui jika rentang `scStart`â€“`scEnd` beririsan dengan Booking SC lain berstatus `approved` atau `in_use`. Booking `pending` tidak memblokir, tetapi pengurus melihat peringatan bentrok. |
 | BR-10 | Booking dengan SC **tidak bisa** menjadi `completed` sebelum ada 4 foto `before` dan 4 foto `after` (satu per sudut). |
 | BR-11 | Foto SC hanya dari kamera dalam aplikasi (bukan galeri) dan dikompres hingga < 500 KB sebelum upload. |
 | BR-12 | Terlambat adalah **tampilan turunan**: status `in_use` dan `returnDate` sudah lewat. Tidak disimpan sebagai status; saat pengembalian diverifikasi dalam kondisi terlambat, `lateCount` anggota bertambah. |
-| BR-13 | `returnDate` harus ≥ `borrowDate`; `borrowDate` tidak boleh di masa lalu. |
+| BR-13 | `returnDate` harus â‰¥ `borrowDate`; `borrowDate` tidak boleh di masa lalu. |
 | BR-14 | Menghapus barang yang masih punya `borrowedQty` atau `reservedQty` > 0 ditolak. |
 | BR-15 | Akun `active = false` tidak bisa login atau membuat Booking. |
 
@@ -144,7 +144,7 @@ Nilai `status` (jangan diubah): `pending`, `approved`, `in_use`, `awaiting_retur
 | `in_use` | `awaiting_return` | Anggota (ajukan kembali) | Untuk SC: foto `after` lengkap |
 | `awaiting_return` | `completed` | Pengurus | BR-6, BR-10, tanpa masalah |
 | `awaiting_return` | `completed_with_notes` | Pengurus | Ada kerusakan/kehilangan/ketidaksesuaian foto; `verifierNote` wajib; `hasIssue = true`; kondisi barang rusak/hilang di-set otomatis (sebagian `needs_repair`, semua `broken`) |
-| `completed_with_notes` | `completed_with_notes` (tanggung jawab selesai) | Pengurus | `hasIssue=true` dan `issueResolved` masih false → set `issueResolved=true`, `issueResolvedAt`, `issueResolvedBy` |
+| `completed_with_notes` | `completed_with_notes` (tanggung jawab selesai) | Pengurus | `hasIssue=true` dan `issueResolved` masih false â†’ set `issueResolved=true`, `issueResolvedAt`, `issueResolvedBy` |
 
 Transisi lain **dilarang** (ditolak oleh kode dan Security Rules). Untuk Booking hanya-SC, `in_use` dimulai saat anggota menyelesaikan foto `before`; Booking hanya-SC tidak mengubah stok barang.
 
@@ -191,7 +191,7 @@ Bottom navigation: Anggota = Beranda, Inventaris, Booking Saya, Profil. Pengurus
 
 ### F1. Autentikasi
 
-- Registrasi: input NIM, nama, kode undangan, dan password (min. 6 karakter). Kode valid dan NIM belum terdaftar → akun `member` dibuat dan langsung masuk.
+- Registrasi: input NIM, nama, kode undangan, dan password (min. 6 karakter). Kode valid dan NIM belum terdaftar â†’ akun `member` dibuat dan langsung masuk.
 - Login: input NIM dan password. Di balik layar, Firebase Auth memakai email sintetis `nim@himpunan.app` (lihat O-1).
 - Implementasi lewat `AuthRepository` (antarmuka), sehingga mekanisme di baliknya bisa diganti.
 
@@ -224,7 +224,7 @@ Kriteria penerimaan:
 
 - [ ] Jumlah melebihi `availableToBook` tidak bisa dikirim.
 - [ ] Anggota bisa membatalkan selama `pending`.
-- [ ] Pembuatan Booking dapat diselesaikan dalam ≤ 4 ketukan setelah barang dipilih.
+- [ ] Pembuatan Booking dapat diselesaikan dalam â‰¤ 4 ketukan setelah barang dipilih.
 
 ### F4. Persetujuan dan serah-terima (pengurus)
 
@@ -277,7 +277,7 @@ Kriteria penerimaan:
 
 ## 11. Pedoman UX (HCI) yang wajib dipatuhi
 
-- Target sentuh ≥ 48dp; kontras memadai; mendukung dark mode sistem.
+- Target sentuh â‰¥ 48dp; kontras memadai; mendukung dark mode sistem.
 - Satu aksi utama menonjol per layar; konfirmasi dialog **hanya** untuk aksi berisiko (hapus barang, tolak, batalkan Booking `approved`).
 - Setiap daftar punya **empty state** ramah dengan tombol aksi; setiap pemuatan data memakai **skeleton**, bukan layar kosong.
 - Status selalu warna + ikon + teks.
@@ -289,14 +289,13 @@ Kriteria penerimaan:
 
 | Fase | Isi | Selesai jika |
 | --- | --- | --- |
-| 1: MVP | F1, F2, F3 (barang), F4 (setuju/tolak, Sudah diambil), F5, notifikasi dasar | Anggota dapat mendaftar, memesan barang, pengurus menyetujui, menyerahkan, dan memverifikasi pengembalian; stok benar di semua langkah |
-| 2: Keunggulan | F6, F7, dashboard, riwayat | Booking SC dengan 8 foto, banding foto, dan cek bentrok berjalan end-to-end |
-| 3: Penyempurnaan | Laporan kerusakan oleh anggota, status Terlambat dan pengingat, QR scan serah-terima, log aktivitas, persetujuan massal | Fitur berjalan tanpa merusak fase 1 dan 2 |
-| 4: Opsional | Grafik, export PDF/Excel | Hanya jika fase 1–3 stabil |
-
+| 1: MVP | F1, F2, F3 (barang), F4 (setuju/tolak, Sudah diambil), F5, F7-lite dashboard pengurus (Perlu tindakan + statistik ringkas), F8 notifikasi dasar | Anggota dapat mendaftar, memesan barang, pengurus menyetujui, menyerahkan, dan memverifikasi pengembalian; stok benar; pengurus melihat antrean tindakan di dashboard |
+| 2: Keunggulan | F6 (Booking SC + foto terpandu), F7 riwayat lengkap + banding foto | Booking SC dengan 8 foto, banding foto, dan cek bentrok berjalan end-to-end |
+| 3: Penyempurnaan | Laporan kerusakan oleh anggota, QR scan serah-terima, log aktivitas, persetujuan massal | Fitur berjalan tanpa merusak fase 1 dan 2 |
+| 4: Opsional | Ekspor CSV/PDF, analitik penggunaan, keamanan lanjutan | Hanya jika fase 1-3 stabil |
 Setiap fitur dianggap **selesai** hanya bila: (a) semua kotak kriteria penerimaannya terpenuhi, (b) aturan bisnis terkait lolos uji manual atau uji unit untuk logika stok dan transisi status, (c) Security Rules sesuai bagian 8 sudah diuji dengan akun anggota, (d) tidak ada peringatan analyzer baru (`flutter analyze` bersih), dan (e) diuji di HP Android asli untuk fitur kamera, notifikasi, dan upload.
 
-Saran pembagian: Anggota 1 = F1, F7, tema dan navigasi; Anggota 2 = F2, model data stok, Security Rules; Anggota 3 = F3–F6 dan antrean upload.
+Saran pembagian: Anggota 1 = F1, F7, tema dan navigasi; Anggota 2 = F2, model data stok, Security Rules; Anggota 3 = F3â€“F6 dan antrean upload.
 
 ## 13. Keputusan Terbuka
 
@@ -316,3 +315,5 @@ AI Agent: jika tugasmu menyentuh salah satu ID di atas, pakai default dan tandai
 - Kompresi foto sebelum upload; hanya URL disimpan di Firestore.
 - Penanganan offline: Firestore cache bawaan untuk data; antrean khusus untuk foto SC.
 - Batas kuota: pantau penggunaan Firebase gratis (Spark); hindari listener yang membaca seluruh koleksi `bookings` untuk anggota, gunakan query terfilter `userId`.
+
+

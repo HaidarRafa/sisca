@@ -1,4 +1,4 @@
-﻿import 'package:flutter/services.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../constants/pengurus_contact.dart';
@@ -100,11 +100,6 @@ class IssueNoticeCard extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(height: 2),
-              Text(
-                PengurusContact.phoneNote,
-                style: theme.textTheme.bodySmall?.copyWith(color: fg),
-              ),
               const SizedBox(height: 8),
               Align(
                 alignment: Alignment.centerLeft,
@@ -133,4 +128,3 @@ class IssueNoticeCard extends StatelessWidget {
     ).showSnackBar(const SnackBar(content: Text('Kontak pengurus disalin.')));
   }
 }
-
