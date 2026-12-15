@@ -16,7 +16,23 @@ enum _CardAction { approveReject, pickedUp, verify, resolveIssue }
 
 /// Daftar Persetujuan pengurus (PRD §9, §10 F4/F5).
 class ApprovalsScreen extends ConsumerWidget {
-  const ApprovalsScreen({super.key});
+  const ApprovalsScreen({super.key, this.initialTab});
+
+  final String? initialTab;
+
+  int _initialIndex() {
+    switch (initialTab) {
+      case 'approved':
+        return 1;
+      case 'returns':
+        return 2;
+      case 'issues':
+        return 3;
+      case 'pending':
+      default:
+        return 0;
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,6 +55,7 @@ class ApprovalsScreen extends ConsumerWidget {
 
     return DefaultTabController(
       length: 4,
+      initialIndex: _initialIndex(),
       child: AppShellScaffold(
         currentRoute: AppRoutes.approvals,
         title: 'Persetujuan',

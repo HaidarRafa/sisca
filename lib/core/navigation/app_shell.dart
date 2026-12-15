@@ -6,7 +6,7 @@ import '../../features/auth/application/auth_providers.dart';
 import '../models/user_model.dart';
 import '../router/routes.dart';
 
-/// Kerangka layar dengan bottom navigation sesuai role (PRD §9, §10 HCI).
+/// Kerangka layar dengan bottom navigation sesuai role (PRD Â§9, Â§10 HCI).
 ///
 /// Tab anggota: Beranda, Inventaris, Booking Saya, Profil.
 /// Tab pengurus: Dashboard, Persetujuan, Inventaris, Riwayat, Profil.
@@ -78,16 +78,16 @@ const List<_NavItem> _memberItems = <_NavItem>[
     label: 'Inventaris',
     icon: Icons.inventory_2,
   ),
-  _NavItem(
-    route: AppRoutes.bookings,
-    label: 'Booking Saya',
-    icon: Icons.receipt_long,
-  ),
+  _NavItem(route: AppRoutes.bookings, label: 'Riwayat', icon: Icons.history),
   _NavItem(route: AppRoutes.profile, label: 'Profil', icon: Icons.person),
 ];
 
 const List<_NavItem> _adminItems = <_NavItem>[
-  _NavItem(route: AppRoutes.dashboard, label: 'Dashboard', icon: Icons.dashboard),
+  _NavItem(
+    route: AppRoutes.dashboard,
+    label: 'Dashboard',
+    icon: Icons.dashboard,
+  ),
   _NavItem(
     route: AppRoutes.approvals,
     label: 'Persetujuan',

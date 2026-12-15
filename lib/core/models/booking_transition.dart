@@ -69,3 +69,16 @@ String? cancelReasonError(String? value) {
   }
   return null;
 }
+
+/// Catatan verifikasi "Selesai dengan Catatan" wajib minimal 5 karakter
+/// (PRD §7, F5). Untuk "Selesai" biasa catatan tidak diwajibkan.
+String? verifierNoteError(String? value, {required bool withNotes}) {
+  if (!withNotes) {
+    return null;
+  }
+  final String text = value?.trim() ?? '';
+  if (text.length < 5) {
+    return 'Catatan verifikasi minimal 5 karakter.';
+  }
+  return null;
+}

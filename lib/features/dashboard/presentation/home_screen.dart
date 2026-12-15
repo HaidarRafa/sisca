@@ -5,12 +5,26 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/models/booking_model.dart';
 import '../../../core/navigation/app_shell.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/utils/booking_rules.dart';
+import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/issue_notice_card.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../../booking/application/booking_providers.dart';
+import '../../booking/presentation/widgets/booking_card.dart';
 
-/// Beranda anggota (PRD §9, Fase 1).
+/// Beranda anggota: menampilkan Booking aktif (PRD §9, Fase 1).
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
+
+  bool _isActive(BookingModel booking) {
+    if (booking.status == BookingStatus.pending ||
+        booking.status == BookingStatus.approved ||
+        booking.status == BookingStatus.inUse ||
+        booking.status == BookingStatus.awaitingReturn) {
+      return true;
+    }
+    return BookingRules.hasUnresolvedIssue(booking);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -69,121 +83,51 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          'Status Booking',
-                          style: theme.textTheme.titleMedium,
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => context.go(AppRoutes.bookings),
-                        child: const Text('Lihat semua'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  bookingsAsync.when(
-                    loading: () => const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
-                    error: (Object error, StackTrace stack) => Text(
-                      'Gagal memuat status Booking.',
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                    data: (List<BookingModel> bookings) => _StatusSummary(
-                      bookings: bookings,
-                      onTap: () => context.go(AppRoutes.bookings),
-                    ),
-                  ),
-                ],
-              ),
+          const SizedBox(height: 20),
+          Text('Booking Aktif', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          bookingsAsync.when(
+            loading: () => const Column(
+              children: <Widget>[
+                SkeletonBox(height: 120),
+                SizedBox(height: 12),
+                SkeletonBox(height: 120),
+              ],
             ),
+            error: (Object error, StackTrace stack) => EmptyState(
+              icon: Icons.cloud_off,
+              title: 'Gagal memuat Booking',
+              message: 'Periksa koneksi lalu coba lagi.',
+              actionLabel: 'Coba Lagi',
+              onAction: () => ref.invalidate(myBookingsProvider),
+            ),
+            data: (List<BookingModel> bookings) {
+              final List<BookingModel> active = bookings
+                  .where(_isActive)
+                  .toList(growable: false);
+              if (active.isEmpty) {
+                return const EmptyState(
+                  icon: Icons.inventory_2_outlined,
+                  title: 'Tidak ada booking aktif',
+                  message: 'Booking yang sedang diproses atau dipakai akan tampil di sini.',
+                );
+              }
+              return Column(
+                children: <Widget>[
+                  for (final BookingModel booking in active) ...<Widget>[
+                    BookingCard(
+                      booking: booking,
+                      onTap: () =>
+                          context.push(AppRoutes.bookingDetailPath(booking.id)),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                ],
+              );
+            },
           ),
         ],
       ),
     );
   }
-}
-
-class _StatusSummary extends StatelessWidget {
-  const _StatusSummary({required this.bookings, required this.onTap});
-
-  final List<BookingModel> bookings;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    int count(BookingStatus status) =>
-        bookings.where((BookingModel b) => b.status == status).length;
-
-    final int pending = count(BookingStatus.pending);
-    final int approved = count(BookingStatus.approved);
-    final int inUse = count(BookingStatus.inUse);
-    final int awaiting = count(BookingStatus.awaitingReturn);
-    final int done =
-        count(BookingStatus.completed) +
-        count(BookingStatus.completedWithNotes);
-    final int closed =
-        count(BookingStatus.rejected) + count(BookingStatus.cancelled);
-
-    final List<_StatusRowData> rows = <_StatusRowData>[
-      _StatusRowData('Menunggu persetujuan', pending, Icons.hourglass_top),
-      _StatusRowData(
-        'Disetujui / siap diambil',
-        approved,
-        Icons.check_circle_outline,
-      ),
-      _StatusRowData('Sedang dipakai', inUse, Icons.play_circle_outline),
-      _StatusRowData(
-        'Menunggu verifikasi',
-        awaiting,
-        Icons.fact_check_outlined,
-      ),
-      _StatusRowData('Selesai', done, Icons.done_all),
-      _StatusRowData('Ditolak / dibatalkan', closed, Icons.block),
-    ];
-
-    return Column(
-      children: <Widget>[
-        for (final _StatusRowData row in rows)
-          ListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(row.icon, size: 20),
-            title: Text(row.label),
-            trailing: Text(''),
-            onTap: onTap,
-          ),
-        if (bookings.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                'Belum ada Booking.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _StatusRowData {
-  const _StatusRowData(this.label, this.count, this.icon);
-
-  final String label;
-  final int count;
-  final IconData icon;
 }

@@ -1,4 +1,4 @@
-/// Nama rute aplikasi (PRD §9).
+/// Nama rute aplikasi (PRD Â§9).
 ///
 /// Konstanta disiapkan sejak awal; rute yang belum dibangun akan ditambahkan
 /// pada fase fiturnya masing-masing.
@@ -27,6 +27,8 @@ class AppRoutes {
   static const String bookingDetail = '/bookings/:id';
   static const String bookingVerify = '/bookings/:id/verify';
   static const String approvals = '/approvals';
+
+  static String approvalsTab(String tab) => '$approvals?tab=$tab';
 
   /// Path detail Booking untuk id tertentu (rute `bookingDetail`).
   static String bookingDetailPath(String id) => '/bookings/$id';
