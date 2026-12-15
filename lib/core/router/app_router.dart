@@ -7,6 +7,7 @@ import '../../features/auth/presentation/register_screen.dart';
 import '../../features/booking/presentation/booking_detail_screen.dart';
 import '../../features/booking/presentation/booking_form_screen.dart';
 import '../../features/booking/presentation/bookings_screen.dart';
+import '../../features/booking/presentation/verify_return_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/dashboard/presentation/home_screen.dart';
 import '../../features/history/presentation/history_screen.dart';
@@ -49,15 +50,13 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       ),
       GoRoute(
         path: AppRoutes.inventoryManage,
-        builder: (context, state) => InventoryManageScreen(
-          itemId: state.uri.queryParameters['id'],
-        ),
+        builder: (context, state) =>
+            InventoryManageScreen(itemId: state.uri.queryParameters['id']),
       ),
       GoRoute(
         path: AppRoutes.inventoryDetail,
-        builder: (context, state) => ItemDetailScreen(
-          itemId: state.pathParameters['id'] ?? '',
-        ),
+        builder: (context, state) =>
+            ItemDetailScreen(itemId: state.pathParameters['id'] ?? ''),
       ),
       GoRoute(
         path: AppRoutes.bookingNew,
@@ -69,9 +68,13 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       ),
       GoRoute(
         path: AppRoutes.bookingDetail,
-        builder: (context, state) => BookingDetailScreen(
-          bookingId: state.pathParameters['id'] ?? '',
-        ),
+        builder: (context, state) =>
+            BookingDetailScreen(bookingId: state.pathParameters['id'] ?? ''),
+      ),
+      GoRoute(
+        path: AppRoutes.bookingVerify,
+        builder: (context, state) =>
+            VerifyReturnScreen(bookingId: state.pathParameters['id'] ?? ''),
       ),
       GoRoute(
         path: AppRoutes.approvals,

@@ -150,6 +150,50 @@ service cloud.firestore {
           && request.resource.data.cancelReason.size() >= 5
           && request.resource.data.diff(resource.data)
                .affectedKeys().hasOnly(['status', 'cancelReason', 'updatedAt']))
+        ||
+        // F5: anggota mengajukan pengembalian Booking yang sedang dipakai.
+        (resource.data.status == 'in_use'
+          && request.resource.data.status == 'awaiting_return'
+          && resource.data.userId == request.auth.uid
+          && isActive()
+          && request.resource.data.returnedAt is timestamp
+          && request.resource.data.diff(resource.data)
+               .affectedKeys().hasOnly(['status', 'returnedAt', 'updatedAt']))
+        ||
+        // F5/BR-6: pengurus menyelesaikan pengembalian tanpa masalah.
+        (resource.data.status == 'awaiting_return'
+          && request.resource.data.status == 'completed'
+          && isAdmin()
+          && request.resource.data.verifiedBy == request.auth.uid
+          && request.resource.data.hasIssue == false
+          && request.resource.data.diff(resource.data)
+               .affectedKeys().hasOnly(
+                 ['status', 'verifiedBy', 'verifierNote', 'hasIssue', 'updatedAt']))
+        ||
+        // F5/BR-6: pengurus menyelesaikan dengan catatan; catatan wajib.
+        (resource.data.status == 'awaiting_return'
+          && request.resource.data.status == 'completed_with_notes'
+          && isAdmin()
+          && request.resource.data.verifiedBy == request.auth.uid
+          && request.resource.data.hasIssue == true
+          && request.resource.data.verifierNote is string
+          && request.resource.data.verifierNote.size() >= 5
+          && request.resource.data.diff(resource.data)
+               .affectedKeys().hasOnly(
+                 ['status', 'verifiedBy', 'verifierNote', 'hasIssue', 'updatedAt']))
+        ||
+        // F5 lanjutan: pengurus menandai tanggung jawab kerusakan/kehilangan selesai.
+        (resource.data.status == 'completed_with_notes'
+          && request.resource.data.status == 'completed_with_notes'
+          && resource.data.hasIssue == true
+          && resource.data.get('issueResolved', false) == false
+          && isAdmin()
+          && request.resource.data.issueResolved == true
+          && request.resource.data.issueResolvedBy == request.auth.uid
+          && request.resource.data.issueResolvedAt is timestamp
+          && request.resource.data.diff(resource.data)
+               .affectedKeys().hasOnly(
+                 ['issueResolved', 'issueResolvedAt', 'issueResolvedBy', 'updatedAt']))
       );
 
       allow delete: if false;
@@ -163,7 +207,8 @@ service cloud.firestore {
       allow create: if isAdmin()
         || (isSignedIn()
             && request.resource.data.actorId == request.auth.uid
-            && request.resource.data.action in ['booking_created', 'booking_cancelled']);
+            && request.resource.data.action in [
+                 'booking_created', 'booking_cancelled', 'booking_return_requested']);
     }
 
     // Baseline keamanan: tolak semua akses lain yang belum punya aturan.

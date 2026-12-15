@@ -77,6 +77,13 @@ String? resolveRedirect({
     return home;
   }
 
+  // Verifikasi pengembalian (F5) khusus pengurus; path ber-`id` dinamis.
+  final bool isBookingVerify = RegExp(r'^/bookings/[^/]+/verify$')
+      .hasMatch(location);
+  if (isBookingVerify && !user.isAdmin) {
+    return home;
+  }
+
   if (location == AppRoutes.home && home != AppRoutes.home) {
     return home;
   }

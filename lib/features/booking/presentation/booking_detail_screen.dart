@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/models/booking_model.dart';
@@ -6,8 +7,10 @@ import '../../../core/models/booking_transition.dart';
 import '../../../core/models/user_model.dart';
 import '../../../core/navigation/app_shell.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/utils/booking_rules.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/issue_notice_card.dart';
 import '../../../core/widgets/reason_input_dialog.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../../../core/widgets/status_chip.dart';
@@ -85,11 +88,16 @@ class _BookingDetail extends ConsumerWidget {
     final bool canManage = isOwner || isAdmin;
     final bool isPending = booking.status == BookingStatus.pending;
     final bool isApproved = booking.status == BookingStatus.approved;
+    final bool isInUse = booking.status == BookingStatus.inUse;
+    final bool isAwaitingReturn =
+        booking.status == BookingStatus.awaitingReturn;
     final bool late = booking.isLateAt(DateTime.now());
 
     final bool canCancel = canManage && (isPending || isApproved);
     final bool canApprove = isAdmin && isPending;
     final bool canPickUp = isAdmin && isApproved;
+    final bool canRequestReturn = isOwner && isInUse;
+    final bool canVerify = isAdmin && isAwaitingReturn;
     final bool busy = action.isLoading || approval.isLoading;
     final String? errorMessage = approval.errorMessage ?? action.errorMessage;
 
@@ -135,6 +143,12 @@ class _BookingDetail extends ConsumerWidget {
                   label: 'Tujuan',
                   value: booking.purpose,
                 ),
+                if (booking.returnedAt != null)
+                  _InfoRow(
+                    icon: Icons.assignment_turned_in_outlined,
+                    label: 'Dikembalikan',
+                    value: Formatters.date(booking.returnedAt!),
+                  ),
               ],
             ),
           ),
@@ -202,6 +216,47 @@ class _BookingDetail extends ConsumerWidget {
             ),
           ),
         ],
+        if (booking.hasIssue &&
+            booking.status == BookingStatus.completedWithNotes) ...<Widget>[
+          const SizedBox(height: 16),
+          IssueNoticeCard(
+            booking: booking,
+            action: isAdmin && BookingRules.hasUnresolvedIssue(booking)
+                ? FilledButton.icon(
+                    onPressed: busy ? null : () => _resolveIssue(context, ref),
+                    icon: const Icon(Icons.verified_outlined),
+                    label: const Text('Tandai Tanggung Jawab Selesai'),
+                  )
+                : null,
+          ),
+        ] else if (booking.verifierNote != null &&
+            booking.verifierNote!.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 16),
+          Card(
+            color: theme.colorScheme.secondaryContainer,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Catatan verifikasi',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: theme.colorScheme.onSecondaryContainer,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    booking.verifierNote!,
+                    style: TextStyle(
+                      color: theme.colorScheme.onSecondaryContainer,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
         if (errorMessage != null) ...<Widget>[
           const SizedBox(height: 16),
           Text(errorMessage, style: TextStyle(color: theme.colorScheme.error)),
@@ -239,6 +294,22 @@ class _BookingDetail extends ConsumerWidget {
             label: const Text('Sudah diambil'),
           ),
         ],
+        if (canRequestReturn) ...<Widget>[
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            onPressed: busy ? null : () => _requestReturn(context, ref),
+            icon: const Icon(Icons.keyboard_return),
+            label: const Text('Ajukan Kembali'),
+          ),
+        ],
+        if (canVerify) ...<Widget>[
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            onPressed: busy ? null : () => _verifyReturn(context),
+            icon: const Icon(Icons.assignment_turned_in_outlined),
+            label: const Text('Verifikasi Pengembalian'),
+          ),
+        ],
         if (canCancel) ...<Widget>[
           const SizedBox(height: 16),
           FilledButton.tonalIcon(
@@ -272,6 +343,30 @@ class _BookingDetail extends ConsumerWidget {
     );
   }
 
+  Future<void> _requestReturn(BuildContext context, WidgetRef ref) async {
+    final bool ok = await ref
+        .read(bookingControllerProvider.notifier)
+        .requestReturn(booking.id);
+    if (!context.mounted) {
+      return;
+    }
+    final String? error = ref.read(bookingControllerProvider).errorMessage;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Pengembalian diajukan. Menunggu verifikasi pengurus.'
+              : (error ?? 'Gagal mengajukan pengembalian.'),
+        ),
+      ),
+    );
+    ref.read(bookingControllerProvider.notifier).clearError();
+  }
+
+  void _verifyReturn(BuildContext context) {
+    context.push(AppRoutes.bookingVerifyPath(booking.id));
+  }
+
   Future<void> _reject(BuildContext context, WidgetRef ref) async {
     final String? reason = await showRejectDialog(context);
     if (reason == null || !context.mounted) {
@@ -284,6 +379,39 @@ class _BookingDetail extends ConsumerWidget {
           .read(approvalControllerProvider.notifier)
           .reject(booking.id, reason),
       'Booking ditolak.',
+    );
+  }
+
+  Future<void> _resolveIssue(BuildContext context, WidgetRef ref) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: const Text('Tandai tanggung jawab selesai?'),
+        content: const Text(
+          'Pastikan anggota sudah menyelesaikan tanggung jawab kerusakan/kehilangan.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Ya, Selesai'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) {
+      return;
+    }
+    await _runApproval(
+      context,
+      ref,
+      () => ref
+          .read(approvalControllerProvider.notifier)
+          .resolveIssue(booking.id),
+      'Tanggung jawab ditandai selesai.',
     );
   }
 

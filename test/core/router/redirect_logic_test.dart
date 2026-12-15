@@ -129,6 +129,18 @@ void main() {
     });
   });
 
+  group('resolveRedirect - verifikasi pengembalian (F5)', () {
+    final String verifyPath = AppRoutes.bookingVerifyPath('b1');
+
+    test('anggota diarahkan ke /home', () {
+      expect(_resolve(verifyPath, user: _user()), AppRoutes.home);
+    });
+
+    test('pengurus dibiarkan', () {
+      expect(_resolve(verifyPath, user: _user(role: UserRole.admin)), isNull);
+    });
+  });
+
   group('resolveRedirect - akun nonaktif (BR-15)', () {
     test('di rute terproteksi diarahkan ke /login', () {
       expect(

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/models/booking_model.dart';
+import '../../../../core/utils/booking_rules.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/status_chip.dart';
 import 'booking_status_chip.dart';
@@ -28,6 +29,7 @@ class BookingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final bool late = booking.isLateAt(DateTime.now());
+    final bool issue = BookingRules.hasUnresolvedIssue(booking);
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -49,6 +51,12 @@ class BookingCard extends StatelessWidget {
                       color: theme.colorScheme.error,
                       icon: Icons.schedule,
                     ),
+                  if (issue)
+                    StatusChip(
+                      label: 'Perlu tanggung jawab',
+                      color: theme.colorScheme.error,
+                      icon: Icons.warning_amber_rounded,
+                    ),
                 ],
               ),
               const SizedBox(height: 12),
@@ -66,11 +74,7 @@ class BookingCard extends StatelessWidget {
                     '${Formatters.date(booking.returnDate)}',
               ),
               const SizedBox(height: 4),
-              _IconLine(
-                icon: Icons.notes,
-                text: booking.purpose,
-                maxLines: 1,
-              ),
+              _IconLine(icon: Icons.notes, text: booking.purpose, maxLines: 1),
             ],
           ),
         ),

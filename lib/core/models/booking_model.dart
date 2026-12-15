@@ -108,6 +108,9 @@ class BookingModel {
     this.verifiedBy,
     this.verifierNote,
     this.hasIssue = false,
+    this.issueResolved = false,
+    this.issueResolvedAt,
+    this.issueResolvedBy,
     this.createdAt,
     this.updatedAt,
   });
@@ -132,6 +135,9 @@ class BookingModel {
   final String? verifiedBy;
   final String? verifierNote;
   final bool hasIssue;
+  final bool issueResolved;
+  final DateTime? issueResolvedAt;
+  final String? issueResolvedBy;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -173,6 +179,9 @@ class BookingModel {
       verifiedBy: data['verifiedBy'] as String?,
       verifierNote: data['verifierNote'] as String?,
       hasIssue: (data['hasIssue'] as bool?) ?? false,
+      issueResolved: (data['issueResolved'] as bool?) ?? false,
+      issueResolvedAt: _toDate(data['issueResolvedAt']),
+      issueResolvedBy: data['issueResolvedBy'] as String?,
       createdAt: _toDate(data['createdAt']),
       updatedAt: _toDate(data['updatedAt']),
     );
@@ -210,6 +219,9 @@ class BookingModel {
       'verifiedBy': null,
       'verifierNote': null,
       'hasIssue': false,
+      'issueResolved': false,
+      'issueResolvedAt': null,
+      'issueResolvedBy': null,
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
