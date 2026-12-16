@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/notifications/booking_notification_coordinator.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'firebase_options.dart';
@@ -22,6 +23,9 @@ class SiscaApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // F8: aktifkan listener notifikasi lokal saat app berjalan (O-2).
+    ref.watch(bookingNotificationCoordinatorProvider);
+
     return MaterialApp.router(
       title: 'SiSCA',
       debugShowCheckedModeBanner: false,
