@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/notifications/booking_notification_coordinator.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_provider.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -25,13 +26,14 @@ class SiscaApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // F8: aktifkan listener notifikasi lokal saat app berjalan (O-2).
     ref.watch(bookingNotificationCoordinatorProvider);
+    final ThemeMode themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp.router(
       title: 'SiSCA',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
+      themeMode: themeMode,
       locale: const Locale('id', 'ID'),
       supportedLocales: const <Locale>[Locale('id', 'ID')],
       localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
@@ -42,3 +44,4 @@ class SiscaApp extends ConsumerWidget {
     );
   }
 }
+

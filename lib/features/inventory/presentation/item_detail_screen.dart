@@ -131,6 +131,11 @@ class _DetailBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final bool isDark = theme.brightness == Brightness.dark;
+    final Color secondaryColor = isDark
+        ? theme.colorScheme.onSurface.withValues(alpha: 0.78)
+        : theme.colorScheme.onSurfaceVariant;
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: <Widget>[
@@ -139,7 +144,7 @@ class _DetailBody extends StatelessWidget {
         Text(
           'Kode: ${item.code}',
           style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+            color: secondaryColor,
           ),
         ),
         const SizedBox(height: 12),
@@ -197,6 +202,11 @@ class _InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final bool isDark = theme.brightness == Brightness.dark;
+    final Color secondaryColor = isDark
+        ? theme.colorScheme.onSurface.withValues(alpha: 0.78)
+        : theme.colorScheme.onSurfaceVariant;
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
@@ -206,7 +216,7 @@ class _InfoRow extends StatelessWidget {
             child: Text(
               label,
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+                color: secondaryColor,
               ),
             ),
           ),

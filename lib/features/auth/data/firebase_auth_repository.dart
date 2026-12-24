@@ -12,12 +12,37 @@ import 'auth_repository.dart';
 ///
 /// Login memakai email sintetis `nim@himpunan.app` (PRD §13 O-1).
 class FirebaseAuthRepository implements AuthRepository {
-  FirebaseAuthRepository(this._auth, this._firestore);
+  FirebaseAuthRepository(this._auth, this._firestore) {
+    _authSubscription = _auth.authStateChanges().listen((User? user) async {
+      if (user == null) {
+        _cached = null;
+        if (!_profileController.isClosed) {
+          _profileController.add(null);
+        }
+      } else {
+        try {
+          final UserModel? profile = await fetchProfile(user.uid);
+          _cached = profile;
+          if (!_profileController.isClosed) {
+            _profileController.add(profile);
+          }
+        } catch (_) {
+          _cached = null;
+          if (!_profileController.isClosed) {
+            _profileController.add(null);
+          }
+        }
+      }
+    });
+  }
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
 
   UserModel? _cached;
+  final StreamController<UserModel?> _profileController =
+      StreamController<UserModel?>.broadcast();
+  StreamSubscription<User?>? _authSubscription;
 
   static const String _emailDomain = 'himpunan.app';
 
@@ -27,16 +52,22 @@ class FirebaseAuthRepository implements AuthRepository {
   String _emailFor(String nim) => '${nim.trim()}@$_emailDomain';
 
   @override
-  Stream<UserModel?> authStateChanges() {
-    return _auth.authStateChanges().asyncMap((User? user) async {
-      if (user == null) {
+  Stream<UserModel?> authStateChanges() async* {
+    final User? currentFirebaseUser = _auth.currentUser;
+    if (currentFirebaseUser == null) {
+      _cached = null;
+      yield null;
+    } else {
+      try {
+        final UserModel? profile = await fetchProfile(currentFirebaseUser.uid);
+        _cached = profile;
+        yield profile;
+      } catch (_) {
         _cached = null;
-        return null;
+        yield null;
       }
-      final UserModel? profile = await fetchProfile(user.uid);
-      _cached = profile;
-      return profile;
-    });
+    }
+    yield* _profileController.stream;
   }
 
   @override
@@ -99,6 +130,9 @@ class FirebaseAuthRepository implements AuthRepository {
       });
 
       _cached = model;
+      if (!_profileController.isClosed) {
+        _profileController.add(model);
+      }
       return model;
     } on AuthException {
       await _deleteAccount(createdUser);
@@ -106,6 +140,9 @@ class FirebaseAuthRepository implements AuthRepository {
     } on FirebaseAuthException catch (error) {
       await _deleteAccount(createdUser);
       throw AuthException(_mapAuthError(error));
+    } on FirebaseException catch (error) {
+      await _deleteAccount(createdUser);
+      throw AuthException('Gagal mengakses database: ${error.message}');
     } catch (_) {
       await _deleteAccount(createdUser);
       throw const AuthException('Registrasi gagal. Coba lagi.');
@@ -134,18 +171,33 @@ class FirebaseAuthRepository implements AuthRepository {
         throw const AuthException('Akun Anda tidak aktif. Hubungi pengurus.');
       }
       _cached = profile;
+      if (!_profileController.isClosed) {
+        _profileController.add(profile);
+      }
       return profile;
     } on AuthException {
       rethrow;
     } on FirebaseAuthException catch (error) {
       throw AuthException(_mapAuthError(error));
+    } on FirebaseException catch (error) {
+      throw AuthException('Gagal mengakses database: ${error.message}');
+    } catch (_) {
+      throw const AuthException('Gagal masuk. Coba lagi.');
     }
   }
 
   @override
   Future<void> signOut() async {
     _cached = null;
+    if (!_profileController.isClosed) {
+      _profileController.add(null);
+    }
     await _auth.signOut();
+  }
+
+  void dispose() {
+    _authSubscription?.cancel();
+    _profileController.close();
   }
 
   Future<void> _deleteAccount(User? user) async {
@@ -182,3 +234,4 @@ class FirebaseAuthRepository implements AuthRepository {
     }
   }
 }
+

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/utils/validators.dart';
 import '../application/auth_controller.dart';
+import 'widgets/auth_doodle_background.dart';
 
 /// Layar masuk dengan NIM + kata sandi (PRD §10 F1).
 class LoginScreen extends ConsumerStatefulWidget {
@@ -69,132 +70,154 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme colors = theme.colorScheme;
     final AuthFormState formState = ref.watch(authControllerProvider);
     final bool isLoading = formState.isLoading;
 
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: AutofillGroup(
-                child: Form(
-                  key: _formKey,
-                  autovalidateMode: _submitted
-                      ? AutovalidateMode.onUserInteraction
-                      : AutovalidateMode.disabled,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Text(
-                        'SiSCA',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: colors.primary,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Masuk ke SiSCA',
-                        style: theme.textTheme.headlineSmall,
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Gunakan NIM dan kata sandi akunmu.',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 32),
-                      TextFormField(
-                        controller: _nimController,
-                        focusNode: _nimFocus,
-                        enabled: !isLoading,
-                        keyboardType: TextInputType.number,
-                        textInputAction: TextInputAction.next,
-                        autofillHints: const <String>[AutofillHints.username],
-                        decoration: const InputDecoration(
-                          labelText: 'NIM',
-                          border: OutlineInputBorder(),
-                        ),
-                        validator: Validators.nim,
-                        onChanged: (_) => _clearError(),
-                        onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _passwordController,
-                        focusNode: _passwordFocus,
-                        enabled: !isLoading,
-                        obscureText: _obscurePassword,
-                        textInputAction: TextInputAction.done,
-                        autofillHints: const <String>[AutofillHints.password],
-                        decoration: InputDecoration(
-                          labelText: 'Kata sandi',
-                          border: const OutlineInputBorder(),
-                          suffixIcon: IconButton(
-                            tooltip: _obscurePassword
-                                ? 'Tampilkan kata sandi'
-                                : 'Sembunyikan kata sandi',
-                            icon: Icon(
-                              _obscurePassword
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
+    return AuthDoodleBackground(
+      builder: (BuildContext context) {
+        final ThemeData theme = Theme.of(context);
+        final ColorScheme colors = theme.colorScheme;
+
+        return Scaffold(
+          backgroundColor: Colors.transparent,
+          resizeToAvoidBottomInset: true,
+          body: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 24,
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: AutofillGroup(
+                    child: Form(
+                      key: _formKey,
+                      autovalidateMode: _submitted
+                          ? AutovalidateMode.onUserInteraction
+                          : AutovalidateMode.disabled,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Text(
+                            'Masuk ke SiSCA',
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
                             ),
-                            onPressed: isLoading
-                                ? null
-                                : () => setState(
-                                    () => _obscurePassword = !_obscurePassword,
-                                  ),
                           ),
-                        ),
-                        validator: Validators.password,
-                        onChanged: (_) => _clearError(),
-                        onFieldSubmitted: (_) => _submit(),
-                      ),
-                      if (formState.errorMessage != null) ...<Widget>[
-                        const SizedBox(height: 16),
-                        _ErrorBox(message: formState.errorMessage!),
-                      ],
-                      const SizedBox(height: 24),
-                      FilledButton(
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(48),
-                        ),
-                        onPressed: isLoading ? null : _submit,
-                        child: isLoading
-                            ? SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: colors.onPrimary,
+                          const SizedBox(height: 8),
+                          Text(
+                            'Gunakan NIM dan kata sandi akunmu.',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 28),
+                          TextFormField(
+                            controller: _nimController,
+                            focusNode: _nimFocus,
+                            enabled: !isLoading,
+                            keyboardType: TextInputType.number,
+                            textInputAction: TextInputAction.next,
+                            autofillHints: const <String>[
+                              AutofillHints.username,
+                            ],
+                            decoration: const InputDecoration(
+                              labelText: 'NIM',
+                              prefixIcon: Icon(Icons.badge_outlined),
+                            ),
+                            validator: Validators.nim,
+                            onChanged: (_) => _clearError(),
+                            onFieldSubmitted: (_) =>
+                                _passwordFocus.requestFocus(),
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _passwordController,
+                            focusNode: _passwordFocus,
+                            enabled: !isLoading,
+                            obscureText: _obscurePassword,
+                            textInputAction: TextInputAction.done,
+                            autofillHints: const <String>[
+                              AutofillHints.password,
+                            ],
+                            decoration: InputDecoration(
+                              labelText: 'Kata sandi',
+                              prefixIcon: const Icon(Icons.lock_outline),
+                              suffixIcon: IconButton(
+                                style: IconButton.styleFrom(
+                                  backgroundColor: Colors.transparent,
+                                  foregroundColor: colors.onSurfaceVariant,
+                                  padding: EdgeInsets.zero,
+                                  minimumSize: const Size(40, 40),
                                 ),
-                              )
-                            : const Text('Masuk'),
+                                tooltip: _obscurePassword
+                                    ? 'Tampilkan kata sandi'
+                                    : 'Sembunyikan kata sandi',
+                                icon: Icon(
+                                  _obscurePassword
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                  size: 20,
+                                ),
+                                onPressed: isLoading
+                                    ? null
+                                    : () => setState(
+                                        () => _obscurePassword =
+                                            !_obscurePassword,
+                                      ),
+                              ),
+                            ),
+                            validator: Validators.password,
+                            onChanged: (_) => _clearError(),
+                            onFieldSubmitted: (_) => _submit(),
+                          ),
+                          if (formState.errorMessage != null) ...<Widget>[
+                            const SizedBox(height: 16),
+                            _ErrorBox(message: formState.errorMessage!),
+                          ],
+                          const SizedBox(height: 24),
+                          FilledButton(
+                            onPressed: isLoading ? null : _submit,
+                            child: isLoading
+                                ? SizedBox(
+                                    height: 20,
+                                    width: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: colors.onSurface,
+                                    ),
+                                  )
+                                : const Text('Masuk'),
+                          ),
+                          const SizedBox(height: 12),
+                          Center(
+                            child: TextButton(
+                              onPressed: isLoading
+                                  ? null
+                                  : () => context.go(AppRoutes.register),
+                              child: Text(
+                                'Belum punya akun? Daftar',
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  color: colors.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 8),
-                      TextButton(
-                        onPressed: isLoading
-                            ? null
-                            : () => context.go(AppRoutes.register),
-                        child: const Text('Belum punya akun? Daftar'),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -212,21 +235,23 @@ class _ErrorBox extends StatelessWidget {
     return Semantics(
       liveRegion: true,
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
           color: colors.errorContainer,
           borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: colors.error.withValues(alpha: 0.35)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Icon(Icons.error_outline, color: colors.onErrorContainer),
-            const SizedBox(width: 8),
+            Icon(Icons.error_outline, size: 20, color: colors.onErrorContainer),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
                 message,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colors.onErrorContainer,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),
@@ -236,3 +261,4 @@ class _ErrorBox extends StatelessWidget {
     );
   }
 }
+

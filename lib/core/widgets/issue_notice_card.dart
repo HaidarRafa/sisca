@@ -51,7 +51,7 @@ class IssueNoticeCard extends StatelessWidget {
     return Card(
       color: bg,
       child: Padding(
-        padding: EdgeInsets.all(compact ? 12 : 16),
+        padding: EdgeInsets.all(compact ? 8 : 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -87,12 +87,12 @@ class IssueNoticeCard extends StatelessWidget {
               ),
             ],
             if (showContact && !resolved) ...<Widget>[
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               Text(
                 'Kontak pengurus',
                 style: theme.textTheme.labelLarge?.copyWith(color: fg),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 8),
               SelectableText(
                 PengurusContact.display,
                 style: theme.textTheme.bodyMedium?.copyWith(

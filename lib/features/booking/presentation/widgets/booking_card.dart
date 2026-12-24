@@ -62,19 +62,25 @@ class BookingCard extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 bookingItemsSummary(booking.items),
-                style: theme.textTheme.titleMedium,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 8),
               _IconLine(
-                icon: Icons.calendar_month,
+                icon: Icons.calendar_month_outlined,
                 text:
                     '${Formatters.date(booking.borrowDate)} – '
                     '${Formatters.date(booking.returnDate)}',
               ),
-              const SizedBox(height: 4),
-              _IconLine(icon: Icons.notes, text: booking.purpose, maxLines: 1),
+              const SizedBox(height: 6),
+              _IconLine(
+                icon: Icons.notes_outlined,
+                text: booking.purpose,
+                maxLines: 1,
+              ),
             ],
           ),
         ),
@@ -93,16 +99,25 @@ class _IconLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final bool isDark = theme.brightness == Brightness.dark;
+    final Color secondaryColor = isDark
+        ? theme.colorScheme.onSurface.withValues(alpha: 0.78)
+        : theme.colorScheme.onSurfaceVariant;
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Icon(icon, size: 16, color: theme.colorScheme.onSurfaceVariant),
-        const SizedBox(width: 6),
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Icon(icon, size: 16, color: secondaryColor),
+        ),
+        const SizedBox(width: 8),
         Expanded(
           child: Text(
             text,
             style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+              color: secondaryColor,
+              fontWeight: FontWeight.w400,
             ),
             maxLines: maxLines,
             overflow: TextOverflow.ellipsis,
