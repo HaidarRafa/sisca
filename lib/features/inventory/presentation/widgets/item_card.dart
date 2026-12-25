@@ -13,6 +13,11 @@ class ItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final bool isDark = theme.brightness == Brightness.dark;
+    final Color secondaryColor = isDark
+        ? theme.colorScheme.onSurface.withValues(alpha: 0.78)
+        : theme.colorScheme.onSurfaceVariant;
+
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -26,12 +31,17 @@ class ItemCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(item.name, style: theme.textTheme.titleMedium),
+                    Text(
+                      item.name,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     const SizedBox(height: 4),
                     Text(
                       'Kode: ${item.code}',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: secondaryColor,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -45,12 +55,16 @@ class ItemCard extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     '${item.availableToBook}',
-                    style: theme.textTheme.titleLarge,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: theme.colorScheme.primary,
+                    ),
                   ),
                   Text(
                     'bisa dipesan',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                      color: secondaryColor,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],

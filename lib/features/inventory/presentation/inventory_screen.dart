@@ -86,8 +86,10 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
             decoration: const InputDecoration(
               labelText: 'Cari nama atau kode',
               prefixIcon: Icon(Icons.search),
-              border: OutlineInputBorder(),
-              isDense: true,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 14,
+              ),
             ),
             onChanged: (String value) => setState(() => _query = value),
           ),
@@ -95,9 +97,11 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           InputDecorator(
             decoration: const InputDecoration(
               labelText: 'Kategori',
-              border: OutlineInputBorder(),
-              isDense: true,
-              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              prefixIcon: Icon(Icons.category_outlined),
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 12,
+              ),
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String?>(
@@ -120,22 +124,27 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: <Widget>[
-              ChoiceChip(
-                label: const Text('Semua kondisi'),
-                selected: _condition == null,
-                onSelected: (_) => setState(() => _condition = null),
-              ),
-              for (final ItemCondition condition in ItemCondition.values)
+          const SizedBox(height: 12),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: <Widget>[
                 ChoiceChip(
-                  label: Text(ConditionChip.label(condition)),
-                  selected: _condition == condition,
-                  onSelected: (_) => setState(() => _condition = condition),
+                  label: const Text('Semua kondisi'),
+                  selected: _condition == null,
+                  onSelected: (_) => setState(() => _condition = null),
                 ),
-            ],
+                const SizedBox(width: 8),
+                for (final ItemCondition condition in ItemCondition.values) ...<Widget>[
+                  ChoiceChip(
+                    label: Text(ConditionChip.label(condition)),
+                    selected: _condition == condition,
+                    onSelected: (_) => setState(() => _condition = condition),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+              ],
+            ),
           ),
         ],
       ),

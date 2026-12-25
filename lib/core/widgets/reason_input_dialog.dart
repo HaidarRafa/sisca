@@ -79,7 +79,6 @@ class _ReasonDialogState extends State<_ReasonDialog> {
           labelText: widget.label,
           helperText: widget.helper,
           errorText: _error,
-          border: const OutlineInputBorder(),
         ),
       ),
       actions: <Widget>[
