@@ -29,9 +29,13 @@ class BookingNotificationCoordinator {
       if (uid == _activeUid && isAdmin == _activeIsAdmin) {
         return;
       }
+      final bool accountChanged = _activeUid != null && _activeUid != uid;
       _activeUid = uid;
       _activeIsAdmin = isAdmin;
       _resetTracking();
+      if (accountChanged) {
+        unawaited(_ref.read(bookingPreferencesProvider).clearAccountData());
+      }
       if (isLoggedIn) {
         unawaited(_bindForUser(user));
       }

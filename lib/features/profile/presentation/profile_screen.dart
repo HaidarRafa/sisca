@@ -1,12 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/models/user_model.dart';
 import '../../../core/navigation/app_shell.dart';
+import '../../../core/platform/external_link_launcher.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/application/auth_providers.dart';
+import 'privacy_policy_screen.dart';
 
 /// Profil pengguna dan tombol keluar (PRD §9, F1).
 class ProfileScreen extends ConsumerWidget {
@@ -92,16 +95,18 @@ class ProfileScreen extends ConsumerWidget {
                             themeMode == ThemeMode.system
                                 ? 'Mengikuti preferensi sistem'
                                 : (themeMode == ThemeMode.dark
-                                    ? 'Aktif'
-                                    : 'Nonaktif'),
+                                      ? 'Aktif'
+                                      : 'Nonaktif'),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: isDark
-                                  ? theme.colorScheme.onSurface
-                                      .withValues(alpha: 0.75)
+                                  ? theme.colorScheme.onSurface.withValues(
+                                      alpha: 0.75,
+                                    )
                                   : theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
-                          value: themeMode == ThemeMode.dark ||
+                          value:
+                              themeMode == ThemeMode.dark ||
                               (themeMode == ThemeMode.system &&
                                   MediaQuery.platformBrightnessOf(context) ==
                                       Brightness.dark),
@@ -148,14 +153,48 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
+                const SizedBox(height: 20),
+                Card(
+                  child: Column(
+                    children: <Widget>[
+                      ListTile(
+                        leading: const Icon(Icons.privacy_tip_outlined),
+                        title: const Text('Kebijakan Privasi'),
+                        subtitle: const Text('Data akun, Booking, dan privasi'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const PrivacyPolicyScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: Icon(
+                          Icons.person_remove_outlined,
+                          color: theme.colorScheme.error,
+                        ),
+                        title: const Text('Minta penghapusan akun'),
+                        subtitle: const Text(
+                          'Hubungi Pengurus melalui WhatsApp',
+                        ),
+                        trailing: const Icon(Icons.open_in_new),
+                        onTap: () => _requestAccountDeletion(context),
+                      ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 28),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(48),
                     foregroundColor: theme.colorScheme.error,
                     side: BorderSide(
-                      color: theme.colorScheme.error
-                          .withValues(alpha: isDark ? 0.75 : 0.50),
+                      color: theme.colorScheme.error.withValues(
+                        alpha: isDark ? 0.75 : 0.50,
+                      ),
                     ),
                   ),
                   onPressed: isLoading
@@ -168,6 +207,33 @@ class ProfileScreen extends ConsumerWidget {
               ],
             ),
     );
+  }
+
+  Future<void> _requestAccountDeletion(BuildContext context) async {
+    final Uri requestUri = Uri.https(
+      'wa.me',
+      '/6285775515180',
+      <String, String>{
+        'text':
+            'Halo Pengurus SiSCA, saya ingin meminta penghapusan akun SiSCA. '
+            'NIM: ',
+      },
+    );
+    try {
+      await ExternalLinkLauncher.open(requestUri);
+    } on PlatformException {
+      if (!context.mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'WhatsApp tidak dapat dibuka. Hubungi Pengurus melalui '
+            '0857-7551-5180.',
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
@@ -212,5 +278,3 @@ class ProfileScreen extends ConsumerWidget {
     return trimmed.substring(0, 1).toUpperCase();
   }
 }
-
-
