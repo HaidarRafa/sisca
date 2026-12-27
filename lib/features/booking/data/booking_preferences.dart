@@ -42,4 +42,16 @@ class BookingPreferences {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setBool('$_reminderPrefix$key', true);
   }
+
+  Future<void> clearAccountData() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final List<String> accountKeys = prefs.getKeys().where((String key) {
+      return key == _lastPurposeKey ||
+          key.startsWith(_notifiedBookingPrefix) ||
+          key.startsWith(_reminderPrefix);
+    }).toList();
+    for (final String key in accountKeys) {
+      await prefs.remove(key);
+    }
+  }
 }

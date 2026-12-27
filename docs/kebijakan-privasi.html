@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Kebijakan privasi dan permintaan penghapusan akun SiSCA." />
+    <title>Kebijakan Privasi SiSCA (Draf)</title>
+    <style>
+      :root { color-scheme: light; font: 16px/1.65 system-ui, sans-serif; color: #17212b; background: #f5f7f8; }
+      body { margin: 0; }
+      main { max-width: 760px; margin: 32px auto; padding: 28px; background: white; border-radius: 16px; }
+      h1, h2 { line-height: 1.25; }
+      h2 { margin-top: 28px; }
+      .draft { padding: 12px 16px; background: #fff3cd; border-radius: 8px; }
+      a { color: #075985; }
+      @media (max-width: 600px) { main { margin: 0; padding: 22px 18px; border-radius: 0; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Kebijakan Privasi SiSCA</h1>
+      <p class="draft"><strong>Draf lokal.</strong> Halaman ini belum dipublikasikan. Nama resmi organisasi/pengelola masih perlu ditambahkan.</p>
+
+      <h2>Pengelola aplikasi</h2>
+      <p>SiSCA dikelola oleh Himpunan Mahasiswa Teknik Informatika UIN Sunan Gunung Djati (HIMATIF). Untuk pertanyaan privasi dan permintaan penghapusan akun, hubungi pengurus melalui WhatsApp <a href="https://wa.me/6285775515180">0857-7551-5180</a>.</p>
+
+      <h2>Data yang diproses</h2>
+      <p>SiSCA memproses NIM, nama, ID akun Firebase, peran, dan status akun. Data Booking mencakup barang dan jumlah, tanggal pinjam dan kembali, tujuan, status, serta catatan yang diperlukan untuk proses peminjaman dan pengembalian. Catatan aktivitas dipakai untuk pertanggungjawaban inventaris. Preferensi tujuan Booking terakhir dan penanda notifikasi disimpan di perangkat, lalu dihapus saat pengguna keluar akun atau akun berubah.</p>
+      <p>Versi MVP ini tidak menyediakan Booking SC atau pengunggahan foto pengguna. Notifikasi yang tersedia adalah notifikasi lokal berdasarkan perubahan Booking saat aplikasi berjalan.</p>
+
+      <h2>Tujuan penggunaan dan penyedia layanan</h2>
+      <p>Data digunakan untuk mengelola akun, inventaris, Booking, serah-terima, pengembalian, serta pemberitahuan lokal. Autentikasi dan data aplikasi diproses melalui layanan Firebase (Google). Kata sandi dikelola Firebase Authentication dan tidak disimpan di dokumen Firestore.</p>
+      <p>Jika pengguna memilih mengajukan permintaan melalui WhatsApp, pesan diproses oleh WhatsApp sesuai kebijakannya.</p>
+
+      <h2>Keamanan dan retensi</h2>
+      <p>Akses data dibatasi menggunakan autentikasi dan aturan akses berdasarkan peran. Data akun dan riwayat disimpan selama diperlukan untuk menjalankan layanan dan pertanggungjawaban inventaris. Riwayat transaksi yang telah dianonimkan dapat dipertahankan untuk catatan operasional. Masa retensi final ditetapkan oleh pengelola SiSCA.</p>
+
+      <h2 id="hapus-akun">Permintaan penghapusan akun</h2>
+      <p>Untuk meminta penghapusan akun, gunakan tombol “Minta penghapusan akun” pada menu Profil di aplikasi, atau <a href="https://wa.me/6285775515180?text=Halo%20Pengurus%20SiSCA%2C%20saya%20ingin%20meminta%20penghapusan%20akun%20SiSCA.%20NIM%3A%20">kirim permintaan melalui WhatsApp</a>. Sertakan NIM agar Pengurus dapat memverifikasi akun.</p>
+      <p>Permintaan diproses setelah semua Booking aktif selesai atau dibatalkan. Pengurus menghapus akun Firebase Authentication dan profil, lalu menganonimkan riwayat Booking serta catatan aktivitas. Data transaksi non-identitas dapat dipertahankan untuk pertanggungjawaban inventaris.</p>
+
+      <h2>Perubahan kebijakan</h2>
+      <p>Versi final dan tanggal berlaku akan dicantumkan saat halaman ini disetujui dan dipublikasikan.</p>
+    </main>
+  </body>
+</html>

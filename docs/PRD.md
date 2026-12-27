@@ -128,6 +128,7 @@ Foto: file di Storage, hanya URL di Firestore.
 | BR-13 | `returnDate` harus â‰¥ `borrowDate`; `borrowDate` tidak boleh di masa lalu. |
 | BR-14 | Menghapus barang yang masih punya `borrowedQty` atau `reservedQty` > 0 ditolak. |
 | BR-15 | Akun `active = false` tidak bisa login atau membuat Booking. |
+| BR-16 | Atas permintaan pengguna, akun hanya dapat dihapus setelah tidak memiliki Booking aktif. Dokumen profil dan akun Firebase Authentication dihapus; data riwayat Booking dan `activityLogs` dianonimkan untuk mempertahankan catatan operasional tanpa identitas pengguna. |
 
 ## 7. Status Booking dan Transisi
 
@@ -164,6 +165,7 @@ Tampilan status = warna + ikon + teks: Menunggu (kuning), Disetujui (hijau), Sed
 | Lihat Booking dan foto milik orang lain | Tidak | Ya |
 | Kelola kode undangan, nonaktifkan akun | Tidak | Ya |
 | Lihat `activityLogs` | Tidak | Ya |
+| Meminta penghapusan akun | Ya | Ya |
 
 Security Rules wajib: anggota tidak boleh menulis ke `items`, `categories`, `inviteCodes`, `activityLogs`, atau mengubah `status` kecuali transisi yang diizinkan di bagian 7; peran dibaca dari `users/{uid}.role`.
 
@@ -183,7 +185,7 @@ Security Rules wajib: anggota tidak boleh menulis ke `items`, `categories`, `inv
 | `/approvals` | Daftar Persetujuan (setuju/tolak di kartu) | Pengurus | 1 |
 | `/bookings/:id/verify` | Verifikasi pengembalian dan banding foto | Pengurus | 1 / 2 |
 | `/history` | Riwayat | Semua | 2 |
-| `/profile` | Profil, kode undangan (pengurus) | Semua | 1 |
+| `/profile` | Profil, kode undangan (pengurus), kebijakan privasi, dan jalur penghapusan akun | Semua | 1 |
 
 Bottom navigation: Anggota = Beranda, Inventaris, Booking Saya, Profil. Pengurus = Dashboard, Persetujuan, Inventaris, Riwayat, Profil. Maksimal 5 tab.
 
@@ -202,6 +204,7 @@ Kriteria penerimaan:
 - [ ] Password minimal 6 karakter dan konfirmasi harus cocok.
 - [ ] Akun nonaktif tidak bisa masuk.
 - [ ] Pengguna yang sudah login langsung ke `/home` atau `/dashboard` sesuai role.
+- [ ] Anggota dan Pengurus dapat menemukan jalur untuk meminta penghapusan akun di dalam aplikasi dan melalui halaman web publik; data dihapus/dianonimkan sesuai BR-16.
 
 ### F2. Inventaris
 
