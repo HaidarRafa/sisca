@@ -35,4 +35,26 @@ class Validators {
     }
     return null;
   }
+
+  static String? password(String? value, {int min = 6}) {
+    final String? base = requiredField(value, label: 'Kata sandi');
+    if (base != null) {
+      return base;
+    }
+    if (value!.length < min) {
+      return 'Kata sandi minimal $min karakter.';
+    }
+    return null;
+  }
+
+  static String? confirmPassword(String? value, String original) {
+    final String? base = requiredField(value, label: 'Konfirmasi kata sandi');
+    if (base != null) {
+      return base;
+    }
+    if (value != original) {
+      return 'Konfirmasi kata sandi tidak cocok.';
+    }
+    return null;
+  }
 }
