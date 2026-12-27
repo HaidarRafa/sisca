@@ -1,0 +1,5 @@
+# Salin ke android/key.properties. Jangan commit file hasil salinan.
+storeFile=app/upload-keystore.jks
+storePassword=GANTI_DENGAN_PASSWORD_KEYSTORE
+keyAlias=sisca-upload
+keyPassword=GANTI_DENGAN_PASSWORD_KEY

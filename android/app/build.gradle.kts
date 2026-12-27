@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -5,10 +7,39 @@ plugins {
     id("com.google.gms.google-services")
 }
 
+val signingPropertiesFile = rootProject.file("key.properties")
+val signingProperties = Properties().apply {
+    if (signingPropertiesFile.isFile) {
+        signingPropertiesFile.inputStream().use { load(it) }
+    }
+}
+
+val releaseTasksRequested = gradle.startParameter.taskNames.any { taskName ->
+    taskName.contains("release", ignoreCase = true)
+}
+val signingFields = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+val missingSigningFields = signingFields.filter { signingProperties.getProperty(it).isNullOrBlank() }
+if (releaseTasksRequested && missingSigningFields.isNotEmpty()) {
+    throw GradleException(
+        "Release signing is not configured. Add ${missingSigningFields.joinToString()} to android/key.properties.",
+    )
+}
+
 android {
     namespace = "com.himpunan.sisca"
     compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
+
+    signingConfigs {
+        create("release") {
+            if (missingSigningFields.isEmpty()) {
+                storeFile = rootProject.file(signingProperties.getProperty("storeFile"))
+                storePassword = signingProperties.getProperty("storePassword")
+                keyAlias = signingProperties.getProperty("keyAlias")
+                keyPassword = signingProperties.getProperty("keyPassword")
+            }
+        }
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -33,9 +64,7 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }
